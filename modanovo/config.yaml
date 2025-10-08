@@ -54,9 +54,10 @@ save_top_k:
 # Path to saved checkpoints
 model_save_folder_path: ""
 # Model validation and checkpointing frequency in training steps
-val_check_interval: 50_000
+val_check_interval: 100
 # expanded residues not contained in tokenizer
-expanded_residues: 
+expanded_residues:
+        
   "E[-18.011]": 111.03202800000001
   "K[+114.043]": 242.13789000000003
   "K[+42.011]": 170.105528
@@ -69,7 +70,6 @@ expanded_residues:
   "T[+79.966]": 181.01400999999998
   "T[+203.079]": 304.127052
   "Y[+79.966]": 243.02966
-
 # Set to true if training should start from a model
 # trained only with default residues
 train_from_default_residues: True

@@ -1,0 +1,53 @@
+[rank: 0] Seed set to 454
+INFO: version 0.1.dev2+g3c6c5039b
+INFO: Sequencing peptides from:
+INFO:   /data/nasif12/home_if12/rotm/tmtPrep/Modanovo/data_utils/example_data.mgf
+INFO: ====== TOKENIZER ========
+INFO: 	 RESIDUES OrderedDict([('G', 57.021464), ('A', 71.037114), ('S', 87.032028), ('P', 97.052764), ('V', 99.068414), ('T', 101.04767), ('C[+57.021]', 160.030649), ('L', 113.084064), ('I', 113.084064), ('N', 114.042927), ('D', 115.026943), ('Q', 128.058578), ('K', 128.094963), ('E', 129.042593), ('M', 131.040485), ('H', 137.058912), ('F', 147.068414), ('R', 156.101111), ('Y', 163.063329), ('W', 186.079313), ('M[+15.995]', 147.0354), ('N[+0.984]', 115.026943), ('Q[+0.984]', 129.042594), ('[+42.011]-', 42.010565), ('[+43.006]-', 43.005814), ('[-17.027]-', -17.026549), ('[+25.980]-', 25.980265), ('$', 0), ('E[-18.011]', 111.03202800000001), ('K[+114.043]', 242.13789000000003), ('K[+42.011]', 170.105528), ('K[+14.016]', 142.110613), ('Q[-17.027]', 111.03202900000001), ('R[+14.016]', 170.116761), ('R[+0.984]', 157.085127), ('S[+79.966]', 166.998359), ('S[+203.079]', 290.111401), ('T[+79.966]', 181.01400999999998), ('T[+203.079]', 304.127052), ('Y[+79.966]', 243.02966)])
+INFO: 	 n_default_residues 28
+INFO: 	 n_expanded_residues 12
+INFO: 	 len(tokenizer) 40
+INFO: 	 discarded_residue_predictions []
+Traceback (most recent call last):
+  File "/data/nasif12/home_if12/rotm/tmtPrep/Modanovo/modanovo/denovo/model_runner.py", line 338, in initialize_model
+    self.model = Spec2Pep.load_from_checkpoint(
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/lightning/pytorch/utilities/model_helpers.py", line 125, in wrapper
+    return self.method(cls, *args, **kwargs)
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/lightning/pytorch/core/module.py", line 1662, in load_from_checkpoint
+    loaded = _load_from_checkpoint(
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/lightning/pytorch/core/saving.py", line 91, in _load_from_checkpoint
+    model = _load_state(cls, checkpoint, strict=strict, **kwargs)
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/lightning/pytorch/core/saving.py", line 187, in _load_state
+    keys = obj.load_state_dict(checkpoint["state_dict"], strict=strict)  # type: ignore[arg-type]
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/torch/nn/modules/module.py", line 2624, in load_state_dict
+    raise RuntimeError(
+RuntimeError: Error(s) in loading state_dict for Spec2Pep:
+	size mismatch for decoder.aa_encoder.weight: copying a param with shape torch.Size([29, 512]) from checkpoint, the shape in current model is torch.Size([41, 512]).
+	size mismatch for decoder.final.weight: copying a param with shape torch.Size([29, 512]) from checkpoint, the shape in current model is torch.Size([41, 512]).
+	size mismatch for decoder.final.bias: copying a param with shape torch.Size([29]) from checkpoint, the shape in current model is torch.Size([41]).
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/bin/modanovo", line 7, in <module>
+    sys.exit(main())
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/rich_click/rich_command.py", line 395, in __call__
+    return super().__call__(*args, **kwargs)
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/click/core.py", line 1462, in __call__
+    return self.main(*args, **kwargs)
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/rich_click/rich_command.py", line 209, in main
+    rv = self.invoke(ctx)
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/click/core.py", line 1850, in invoke
+    return _process_result(sub_ctx.command.invoke(sub_ctx))
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/click/core.py", line 1246, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+  File "/opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/click/core.py", line 814, in invoke
+    return callback(*args, **kwargs)
+  File "/data/nasif12/home_if12/rotm/tmtPrep/Modanovo/modanovo/modanovo.py", line 128, in sequence
+    runner.predict(peak_path, output)
+  File "/data/nasif12/home_if12/rotm/tmtPrep/Modanovo/modanovo/denovo/model_runner.py", line 199, in predict
+    self.initialize_model(train=False)
+  File "/data/nasif12/home_if12/rotm/tmtPrep/Modanovo/modanovo/denovo/model_runner.py", line 346, in initialize_model
+    raise RuntimeError(
+RuntimeError: Weights file incompatible with the current version.
+srun: error: ouga16: task 0: Exited with exit code 1

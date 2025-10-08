@@ -1,0 +1,19 @@
+[rank: 0] Seed set to 454
+INFO: version 0.1.dev2+g3c6c5039b
+INFO: Sequencing peptides from:
+INFO:   /data/nasif12/home_if12/rotm/tmtPrep/Modanovo/data_utils/example_data.mgf
+INFO: ====== TOKENIZER ========
+INFO: 	 RESIDUES OrderedDict([('G', 57.021464), ('A', 71.037114), ('S', 87.032028), ('P', 97.052764), ('V', 99.068414), ('T', 101.04767), ('C[+57.021]', 160.030649), ('L', 113.084064), ('I', 113.084064), ('N', 114.042927), ('D', 115.026943), ('Q', 128.058578), ('K', 128.094963), ('E', 129.042593), ('M', 131.040485), ('H', 137.058912), ('F', 147.068414), ('R', 156.101111), ('Y', 163.063329), ('W', 186.079313), ('M[+15.995]', 147.0354), ('N[+0.984]', 115.026943), ('Q[+0.984]', 129.042594), ('[+42.011]-', 42.010565), ('[+43.006]-', 43.005814), ('[-17.027]-', -17.026549), ('[+25.980]-', 25.980265), ('$', 0)])
+INFO: 	 n_default_residues 28
+INFO: 	 n_expanded_residues 0
+INFO: 	 len(tokenizer) 28
+INFO: 	 discarded_residue_predictions []
+INFO: Lance dir name: /scratch/tmp/rotm/tmp0od29gma.lance
+INFO: Dataset .lance at </scratch/tmp/rotm/test__tmp0od29gma.lance> does not exist. Creating new .lance dataset
+example_data.mgf: 0 spectra [00:00, ? spectra/s]example_data.mgf: 1 spectra [00:06,  6.65s/ spectra]example_data.mgf: 20 spectra [00:06,  3.00 spectra/s]
+example_data.mgf: 0 spectra [00:00, ? spectra/s]example_data.mgf: 20 spectra [00:00, 2278.15 spectra/s]
+[2025-09-26T15:53:31Z WARN  lance::dataset::write::insert] No existing dataset at /scratch/tmp/rotm/test__tmp0od29gma.lance, it will be created
+INFO: NUM SPECTRA CONTAINED IN TEST DATASET 20
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+SLURM auto-requeueing enabled. Setting signal handlers.
+INFO: DONE!

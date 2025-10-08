@@ -1,0 +1,58 @@
+[INFO] Host: ouga16.cmm.in.tum.de
+Fri Sep 26 17:53:14 2025       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.82.07              Driver Version: 580.82.07      CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A40                     On  |   00000000:C5:00.0 Off |                    0 |
+|  0%   27C    P8             23W /  300W |       0MiB /  46068MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+[INFO] Input  : /data/nasif12/home_if12/rotm/tmtPrep/Modanovo/data_utils/example_data.mgf
+[INFO] Config : /data/nasif12/home_if12/rotm/tmtPrep/Modanovo/modanovo/config.yaml
+[INFO] Weights: /s/project/denovo-prosit/CASANOVO/casanovo_4.1_model_weights/casanovo_massivekb_v4_0_0.ckpt
+[INFO] Output : /data/nasif12/home_if12/rotm/tmtPrep/Modanovo/output/predictions.mztab
+CONFIG None
+{'$': 28,
+ 'A': 2,
+ 'C[+57.021]': 7,
+ 'D': 11,
+ 'E': 14,
+ 'F': 17,
+ 'G': 1,
+ 'H': 16,
+ 'I': 9,
+ 'K': 13,
+ 'L': 8,
+ 'M': 15,
+ 'M[+15.995]': 21,
+ 'N': 10,
+ 'N[+0.984]': 22,
+ 'P': 4,
+ 'Q': 12,
+ 'Q[+0.984]': 23,
+ 'R': 18,
+ 'S': 3,
+ 'T': 6,
+ 'V': 5,
+ 'W': 20,
+ 'Y': 19,
+ '[+25.980]-': 27,
+ '[+42.011]-': 24,
+ '[+43.006]-': 25,
+ '[-17.027]-': 26}
+WEIGHTS ONLY
+[DECODER] n_tokens 28, n_expanded_tokens 0
+Predicting: |          | 0/? [00:00<?, ?it/s]Predicting: |          | 0/? [00:00<?, ?it/s]Predicting DataLoader 0:   0%|          | 0/1 [00:00<?, ?it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:01<00:00,  0.53it/s]Predicting DataLoader 0: 100%|██████████| 1/1 [00:01<00:00,  0.53it/s]
+[DONE] Inference abgeschlossen.

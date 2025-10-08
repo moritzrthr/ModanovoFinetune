@@ -1,0 +1,81 @@
+MTD	mzTab-version	1.0.0
+MTD	mzTab-mode	Summary
+MTD	mzTab-type	Identification
+MTD	description	Identification file predictions
+MTD	software[1]	modanovo
+MTD	psm_search_engine_score[1]	[MS, MS:1001143, search engine specific score for PSMs, ]
+MTD	fixed_mod[1]	[MS, MS:1002453, No fixed modifications searched, ]
+MTD	variable_mod[1]	[MS, MS:1002454, No variable modifications searched,]
+MTD	software[1]-setting[1]	model = /s/project/denovo-prosit/CASANOVO/casanovo_4.1_model_weights/casanovo_massivekb_v4_0_0.ckpt
+MTD	software[1]-setting[2]	config_filename = /data/nasif12/home_if12/rotm/tmtPrep/Modanovo/modanovo/config.yaml
+MTD	software[1]-setting[3]	precursor_mass_tol = 50.0
+MTD	software[1]-setting[4]	isotope_error_range = (0, 1)
+MTD	software[1]-setting[5]	min_peptide_len = 6
+MTD	software[1]-setting[6]	predict_batch_size = 2048
+MTD	software[1]-setting[7]	n_beams = 1
+MTD	software[1]-setting[8]	top_match = 1
+MTD	software[1]-setting[9]	accelerator = auto
+MTD	software[1]-setting[10]	devices = None
+MTD	software[1]-setting[11]	lance_dir_name = None
+MTD	software[1]-setting[12]	save_correct_seq = False
+MTD	software[1]-setting[13]	random_seed = 454
+MTD	software[1]-setting[14]	n_log = 1
+MTD	software[1]-setting[15]	tb_summarywriter = None
+MTD	software[1]-setting[16]	save_top_k = None
+MTD	software[1]-setting[17]	model_save_folder_path = 
+MTD	software[1]-setting[18]	val_check_interval = 50000
+MTD	software[1]-setting[19]	expanded_residues = {}
+MTD	software[1]-setting[20]	train_from_default_residues = True
+MTD	software[1]-setting[21]	n_peaks = 150
+MTD	software[1]-setting[22]	min_mz = 50.0
+MTD	software[1]-setting[23]	max_mz = 2500.0
+MTD	software[1]-setting[24]	min_intensity = 0.01
+MTD	software[1]-setting[25]	remove_precursor_tol = 2.0
+MTD	software[1]-setting[26]	max_charge = 10
+MTD	software[1]-setting[27]	dim_model = 512
+MTD	software[1]-setting[28]	n_head = 8
+MTD	software[1]-setting[29]	dim_feedforward = 1024
+MTD	software[1]-setting[30]	n_layers = 9
+MTD	software[1]-setting[31]	dropout = 0.1
+MTD	software[1]-setting[32]	dim_intensity = None
+MTD	software[1]-setting[33]	max_length = 100
+MTD	software[1]-setting[34]	learning_rate = 1e-05
+MTD	software[1]-setting[35]	weight_decay = 1e-05
+MTD	software[1]-setting[36]	train_label_smoothing = 0.01
+MTD	software[1]-setting[37]	train_batch_size = 32
+MTD	software[1]-setting[38]	num_sanity_val_steps = 0
+MTD	software[1]-setting[39]	calculate_precision = False
+MTD	software[1]-setting[40]	shuffle = True
+MTD	software[1]-setting[41]	buffer_size = 100000
+MTD	software[1]-setting[42]	accumulate_grad_batches = 4
+MTD	software[1]-setting[43]	gradient_clip_val = 2.0
+MTD	software[1]-setting[44]	gradient_clip_algorithm = norm
+MTD	software[1]-setting[45]	precision = bf16-mixed
+MTD	software[1]-setting[46]	warm_up_epochs = 1.0
+MTD	software[1]-setting[47]	max_epochs = 50
+MTD	software[1]-setting[48]	resume_training_from = None
+MTD	software[1]-setting[49]	early_stopping_patience = 30
+MTD	software[1]-setting[50]	discarded_residue_predictions = []
+MTD	software[1]-setting[51]	n_workers = 4
+MTD	ms_run[1]-location	file:///data/nasif12/home_if12/rotm/tmtPrep/Modanovo/data_utils/example_data.mgf
+PSH	sequence	PSM_ID	accession	unique	database	database_version	search_engine	search_engine_score[1]	modifications	retention_time	charge	exp_mass_to_charge	calc_mass_to_charge	spectra_ref	pre	post	start	end	opt_correct_seq	opt_ms_run[1]_aa_scores	opt_title	idx
+PSM	M[+15.995]PPEDTPTPEKR	2127	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.16618711214799142	null	null	2.0	707.7826	707.3375	example_data.mgf	null	null	null	null		0.90989,0.91048,0.91371,0.91048,0.90856,0.59920,0.68827,0.91085,0.89479,0.55401,0.81346,0.91399	spec_id_1	0
+PSM	[+42.011]-APGSQGAQGPAPR	4868	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.08798428575197859	null	null	2.0	616.7766	618.31	example_data.mgf	null	null	null	null		0.95011,0.94949,0.95220,0.95063,0.95073,0.95103,0.95349,0.94972,0.92209,0.95031,0.64218,0.93875,0.79707,0.87092	spec_id_2	1
+PSM	VSGAPC[+57.021]EPC[+57.021]NAK	5833	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	0.720724968956067	null	null	2.0	645.277	645.28424	example_data.mgf	null	null	null	null		0.68340,0.84070,0.74240,0.62946,0.53778,0.75158,0.45077,0.54521,0.78406,0.84100,0.85340,0.85413	spec_id_3	2
+PSM	FTTYC[+57.021]SPC[+57.021]PK	6277	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.4432053972374309	null	null	2.0	628.2799	630.773	example_data.mgf	null	null	null	null		0.77428,0.77161,0.47972,0.75008,0.36639,0.39567,0.42059,0.52588,0.41297,0.45418	spec_id_4	3
+PSM	SSSSEDVAGSPER	8147	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.16141797602176666	null	null	2.0	657.7654	654.2891	example_data.mgf	null	null	null	null		0.89856,0.91410,0.91227,0.90944,0.54742,0.74301,0.79760,0.91257,0.91244,0.91377,0.89328,0.79776,0.67322	spec_id_5	4
+PSM	SVSNAQSVTSER	9362	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.11605744178478539	null	null	2.0	629.2784	632.81	example_data.mgf	null	null	null	null		0.93791,0.93405,0.93691,0.93399,0.92483,0.90183,0.82716,0.74432,0.87774,0.91775,0.70924,0.90821	spec_id_6	5
+PSM	SLSNGEDDDPPR	10442	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.27318596381407523	null	null	2.0	656.2595	651.2838	example_data.mgf	null	null	null	null		0.85437,0.85445,0.85888,0.85736,0.59613,0.50418,0.55499,0.58562,0.55128,0.84032,0.78368,0.74843	spec_id_7	6
+PSM	M[+15.995]VESAQPLKK	12227	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.236273696476763	null	null	2.0	590.8039	573.813	example_data.mgf	null	null	null	null		0.87768,0.84929,0.87740,0.87719,0.87035,0.87615,0.55579,0.83090,0.50130,0.66596	spec_id_8	7
+PSM	[+43.006]-GVPGSGPSRLGDR	12911	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.326308935880661	null	null	2.0	653.779	649.334	example_data.mgf	null	null	null	null		0.83123,0.81715,0.82622,0.83213,0.50149,0.54339,0.59939,0.64001,0.78820,0.47315,0.44457,0.55866,0.82189,0.59564	spec_id_9	8
+PSM	[+42.011]-KSADDELEETR	16167	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.16932628361078406	null	null	2.0	666.8008	667.8071	example_data.mgf	null	null	null	null		0.89012,0.89146,0.89792,0.88580,0.79688,0.90231,0.90818,0.90675,0.89905,0.68431,0.53099,0.69414	spec_id_10	9
+PSM	SLPLSSHTSSSR	16687	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.2656135799793097	null	null	2.0	629.7795	629.82294	example_data.mgf	null	null	null	null		0.85432,0.84015,0.86125,0.79021,0.82399,0.57650,0.47002,0.73667,0.77447,0.58730,0.68163,0.68873	spec_id_11	10
+PSM	QELAQEHEALK	19556	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.40120409429073334	null	null	2.0	647.8304	648.3331	example_data.mgf	null	null	null	null		0.79539,0.79407,0.79343,0.43714,0.39303,0.43443,0.41543,0.50499,0.72879,0.41307,0.68192	spec_id_12	11
+PSM	ALPAPGSC[+57.021]PADK	20401	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.15088901611474848	null	null	2.0	593.78033	592.2924	example_data.mgf	null	null	null	null		0.91812,0.91406,0.91147,0.91955,0.87326,0.65562,0.72896,0.85944,0.91487,0.91951,0.83127,0.67303	spec_id_13	12
+PSM	LGGVLPNC[+57.021]NNPK	21735	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.23157708919965303	null	null	2.0	641.3265	641.8322	example_data.mgf	null	null	null	null		0.85264,0.62202,0.50811,0.62715,0.59245,0.69905,0.87960,0.87905,0.81139,0.88034,0.88098,0.87771	spec_id_14	13
+PSM	VLLTVNNGLLSEK	22261	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.11913295515945976	null	null	2.0	699.8673	700.4114	example_data.mgf	null	null	null	null		0.93560,0.93592,0.93312,0.93286,0.58326,0.71303,0.92163,0.93231,0.93490,0.93573,0.93220,0.93083,0.77628	spec_id_15	14
+PSM	VSSTPC[+57.021]M[+15.995]LPVK	23046	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.08687684436639154	null	null	2.0	615.2709	617.81213	example_data.mgf	null	null	null	null		0.95219,0.95280,0.95179,0.95248,0.95134,0.95150,0.95263,0.95221,0.86835,0.84557,0.67489	spec_id_16	15
+PSM	[+42.011]-QTLAEDSC[+57.021]LGR	23576	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.14235721872403073	null	null	2.0	644.7654	646.30096	example_data.mgf	null	null	null	null		0.92300,0.92393,0.92370,0.92431,0.92384,0.92077,0.92271,0.92361,0.92251,0.53533,0.55240,0.82890	spec_id_17	16
+PSM	KSGDVGGYYYEK	23792	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.161763438811669	null	null	2.0	681.2697	683.3197	example_data.mgf	null	null	null	null		0.91394,0.91019,0.91384,0.91447,0.91525,0.91284,0.91358,0.91441,0.90753,0.56516,0.54566,0.65638	spec_id_18	17
+PSM	NPADPM[+15.995]VYM[+15.995]NDK	25089	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.14825608180119443	null	null	2.0	712.7791	713.8025	example_data.mgf	null	null	null	null		0.92202,0.92171,0.80665,0.87038,0.92229,0.92051,0.91299,0.92083,0.92022,0.85030,0.58206,0.60172	spec_id_19	18
+PSM	[+42.011]-GTFTSHLAQGLR	28559	null	null	null	null	[MS, MS:1003281, 0.1.dev2+g3c6c5039b]	-0.0982476834739957	null	null	2.0	663.8145	665.3491	example_data.mgf	null	null	null	null		0.94590,0.81209,0.94346,0.94275,0.67590,0.94373,0.94635,0.94383,0.94489,0.94464,0.94518,0.74863,0.94078	spec_id_20	19

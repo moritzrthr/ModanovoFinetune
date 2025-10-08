@@ -1,0 +1,114 @@
+[rank: 0] Seed set to 454
+INFO: version 0.1.dev2+g3c6c5039b
+INFO: Training a model from:
+INFO:   /data/nasif12/home_if12/rotm/tmtPrep/Modanovo/data_utils/example_data.mgf
+INFO: Using the following validation files:
+INFO:   /data/nasif12/home_if12/rotm/tmtPrep/Modanovo/data_utils/example_data.mgf
+INFO: === CONFIG ===
+INFO: dict_items([('precursor_mass_tol', 50.0), ('isotope_error_range', (0, 1)), ('min_peptide_len', 6), ('predict_batch_size', 2048), ('n_beams', 1), ('top_match', 1), ('accelerator', 'auto'), ('devices', None), ('lance_dir_name', None), ('save_correct_seq', False), ('random_seed', 454), ('n_log', 1), ('tb_summarywriter', None), ('save_top_k', None), ('model_save_folder_path', ''), ('val_check_interval', 100), ('expanded_residues', {'E[-18.011]': 111.03202800000001, 'K[+114.043]': 242.13789000000003, 'K[+42.011]': 170.105528, 'K[+14.016]': 142.110613, 'Q[-17.027]': 111.03202900000001, 'R[+14.016]': 170.116761, 'R[+0.984]': 157.085127, 'S[+79.966]': 166.998359, 'S[+203.079]': 290.111401, 'T[+79.966]': 181.01400999999998, 'T[+203.079]': 304.127052, 'Y[+79.966]': 243.02966}), ('train_from_default_residues', True), ('n_peaks', 150), ('min_mz', 50.0), ('max_mz', 2500.0), ('min_intensity', 0.01), ('remove_precursor_tol', 2.0), ('max_charge', 10), ('dim_model', 512), ('n_head', 8), ('dim_feedforward', 1024), ('n_layers', 9), ('dropout', 0.1), ('dim_intensity', None), ('max_length', 100), ('learning_rate', 1e-05), ('weight_decay', 1e-05), ('train_label_smoothing', 0.01), ('train_batch_size', 32), ('num_sanity_val_steps', 0), ('calculate_precision', False), ('shuffle', True), ('buffer_size', 100000), ('accumulate_grad_batches', 4), ('gradient_clip_val', 2.0), ('gradient_clip_algorithm', 'norm'), ('precision', 'bf16-mixed'), ('warm_up_epochs', 1.0), ('max_epochs', 50), ('resume_training_from', None), ('early_stopping_patience', 30), ('discarded_residue_predictions', []), ('n_workers', 4)])
+INFO: ===============
+INFO: ====== TOKENIZER ========
+INFO: 	 RESIDUES OrderedDict([('G', 57.021464), ('A', 71.037114), ('S', 87.032028), ('P', 97.052764), ('V', 99.068414), ('T', 101.04767), ('C[+57.021]', 160.030649), ('L', 113.084064), ('I', 113.084064), ('N', 114.042927), ('D', 115.026943), ('Q', 128.058578), ('K', 128.094963), ('E', 129.042593), ('M', 131.040485), ('H', 137.058912), ('F', 147.068414), ('R', 156.101111), ('Y', 163.063329), ('W', 186.079313), ('M[+15.995]', 147.0354), ('N[+0.984]', 115.026943), ('Q[+0.984]', 129.042594), ('[+42.011]-', 42.010565), ('[+43.006]-', 43.005814), ('[-17.027]-', -17.026549), ('[+25.980]-', 25.980265), ('$', 0), ('E[-18.011]', 111.03202800000001), ('K[+114.043]', 242.13789000000003), ('K[+42.011]', 170.105528), ('K[+14.016]', 142.110613), ('Q[-17.027]', 111.03202900000001), ('R[+14.016]', 170.116761), ('R[+0.984]', 157.085127), ('S[+79.966]', 166.998359), ('S[+203.079]', 290.111401), ('T[+79.966]', 181.01400999999998), ('T[+203.079]', 304.127052), ('Y[+79.966]', 243.02966)])
+INFO: 	 n_default_residues 28
+INFO: 	 n_expanded_residues 12
+INFO: 	 len(tokenizer) 40
+INFO: 	 discarded_residue_predictions []
+INFO: Lance dir name: /scratch/tmp/rotm/tmpq5y5enan.lance
+INFO: Dataset .lance at </scratch/tmp/rotm/train__tmpq5y5enan.lance> does not exist. Creating new .lance dataset
+example_data.mgf: 0 spectra [00:00, ? spectra/s]example_data.mgf: 1 spectra [00:07,  7.27s/ spectra]example_data.mgf: 20 spectra [00:07,  2.75 spectra/s]
+example_data.mgf: 0 spectra [00:00, ? spectra/s]example_data.mgf: 20 spectra [00:00, 2060.42 spectra/s]
+[2025-09-26T16:49:22Z WARN  lance::dataset::write::insert] No existing dataset at /scratch/tmp/rotm/train__tmpq5y5enan.lance, it will be created
+INFO: LANCE TRAIN PATH </scratch/tmp/rotm/train__tmpq5y5enan.lance>
+INFO: NUM SPECTRA CONTAINED IN TRAIN DATASET 20
+INFO: Lance dir name: /scratch/tmp/rotm/tmptzsuhp31.lance
+INFO: Dataset .lance at </scratch/tmp/rotm/val__tmptzsuhp31.lance> does not exist. Creating new .lance dataset
+example_data.mgf: 0 spectra [00:00, ? spectra/s]example_data.mgf: 20 spectra [00:00, 2091.14 spectra/s]
+example_data.mgf: 0 spectra [00:00, ? spectra/s]example_data.mgf: 20 spectra [00:00, 2130.66 spectra/s]
+[2025-09-26T16:49:22Z WARN  lance::dataset::write::insert] No existing dataset at /scratch/tmp/rotm/val__tmptzsuhp31.lance, it will be created
+INFO: LANCE VALID PATH /scratch/tmp/rotm/val__tmptzsuhp31.lance
+INFO: NUM SPECTRA CONTAINED IN VAL DATASET 20
+INFO: Finished building data loaders
+INFO: TRAIN DATALOADER n_workers 0
+INFO: VAL DATALOADER n_workers 0
+INFO: Train batch size torch.Size([20])
+INFO: Val batch size torch.Size([20])
+WARNING: /opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/lightning/pytorch/core/saving.py:191: Found keys that are in the model state dict but not in the checkpoint: ['decoder.aa_encoder_expanded.weight', 'decoder.final_expanded.weight', 'decoder.final_expanded.bias']
+
+WARNING: /opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/lightning/pytorch/core/saving.py:191: Found keys that are in the model state dict but not in the checkpoint: ['decoder.aa_encoder_expanded.weight', 'decoder.final_expanded.weight', 'decoder.final_expanded.bias']
+
+INFO: Expanding embedding and final layers
+INFO: Weigths before expansion torch.Size([29, 512])
+INFO: Weigths after expansion torch.Size([41, 512])
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+WARNING: /opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/lightning/pytorch/utilities/model_summary/model_summary.py:231: Precision bf16-mixed is not supported by the model summary.  Estimated model size in MB will not be accurate. Using 32 bits instead.
+
+WARNING: /opt/modules/i12g/anaconda/envs/modaNovoTMT-env/lib/python3.10/site-packages/lightning/pytorch/utilities/model_summary/model_summary.py:231: Precision bf16-mixed is not supported by the model summary.  Estimated model size in MB will not be accurate. Using 32 bits instead.
+
+
+  | Name       | Type                    | Params | Mode 
+---------------------------------------------------------------
+0 | encoder    | DanielasSpectrumEncoder | 18.9 M | train
+1 | decoder    | DanielasPeptideDecoder  | 28.4 M | train
+2 | softmax    | Softmax                 | 0      | train
+3 | celoss     | CrossEntropyLoss        | 0      | train
+4 | val_celoss | CrossEntropyLoss        | 0      | train
+---------------------------------------------------------------
+47.4 M    Trainable params
+0         Non-trainable params
+47.4 M    Total params
+189.452   Total estimated model params size (MB)
+233       Modules in train mode
+0         Modules in eval mode
+SLURM auto-requeueing enabled. Setting signal handlers.
+INFO: Step	Train loss	Valid loss	
+INFO: 1	3.235633	nan
+INFO: 2	3.166738	nan
+INFO: 3	3.325573	nan
+INFO: 4	3.172337	nan
+INFO: 5	3.371955	nan
+INFO: 6	3.194363	nan
+INFO: 7	3.049493	nan
+INFO: 8	3.249415	nan
+INFO: 9	3.162035	nan
+INFO: 10	3.102762	nan
+INFO: 11	3.306917	nan
+INFO: 12	3.110686	nan
+INFO: 13	3.298893	nan
+INFO: 14	3.279343	nan
+INFO: 15	3.150300	nan
+INFO: 16	3.283383	nan
+INFO: 17	3.212775	nan
+INFO: 18	2.987636	nan
+INFO: 19	3.110738	nan
+INFO: 20	3.213898	nan
+INFO: 21	3.145036	nan
+INFO: 22	3.056751	nan
+INFO: 23	3.224334	nan
+INFO: 24	3.124581	nan
+INFO: 25	3.248950	nan
+INFO: 26	3.082206	nan
+INFO: 27	3.165979	nan
+INFO: 28	3.098484	nan
+INFO: 29	3.191787	nan
+INFO: 30	3.229427	nan
+INFO: 31	3.086698	nan
+INFO: 32	2.992316	nan
+INFO: 33	3.159776	nan
+INFO: 34	2.968266	nan
+INFO: 35	3.346570	nan
+INFO: 36	3.183245	nan
+INFO: 37	3.236083	nan
+INFO: 38	3.108003	nan
+INFO: 39	3.196015	nan
+INFO: 40	3.053119	nan
+INFO: 41	3.135535	nan
+INFO: 42	2.992613	nan
+INFO: 43	3.067266	nan
+INFO: 44	3.054056	nan
+INFO: 45	3.185685	nan
+INFO: 46	3.065919	nan
+INFO: 47	3.194536	nan
+INFO: 48	2.805946	nan
+INFO: 49	3.204787	nan
+INFO: 50	3.054724	nan
+INFO: DONE!
