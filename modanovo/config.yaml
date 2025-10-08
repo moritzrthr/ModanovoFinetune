@@ -54,10 +54,9 @@ save_top_k:
 # Path to saved checkpoints
 model_save_folder_path: ""
 # Model validation and checkpointing frequency in training steps
-val_check_interval: 100
+val_check_interval: 50_000
 # expanded residues not contained in tokenizer
-expanded_residues:
-        
+expanded_residues: 
   "E[-18.011]": 111.03202800000001
   "K[+114.043]": 242.13789000000003
   "K[+42.011]": 170.105528
@@ -70,9 +69,15 @@ expanded_residues:
   "T[+79.966]": 181.01400999999998
   "T[+203.079]": 304.127052
   "Y[+79.966]": 243.02966
+  "K[+229.163]": 357.274560  # 128.094963 (K) + 229.162932
+  "[+229.163]": 229.162932     # TMT10 N-term
+  "K[+343.206]": 471.300822  # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 114.042927 (UNIMOD:121, GG)
+  "K[+271.173]": 399.268460  # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 42.010565 (UNIMOD:1, Acetyl)
+  "K[+243.179]": 371.273545  # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 14.015650 (UNIMOD:34, Methyl)
+
 # Set to true if training should start from a model
 # trained only with default residues
-train_from_default_residues: True
+train_from_default_residues: False
 
 
 # SPECTRUM PROCESSING OPTIONS
@@ -128,7 +133,7 @@ buffer_size: 100_000
 accumulate_grad_batches: 4
 gradient_clip_val: 2.
 gradient_clip_algorithm: "norm"
-precision: "bf16-mixed" 
+precision: 32 
 # Number of warmup epochs for learning rate scheduler
 warm_up_epochs: 1
 max_epochs: 50
