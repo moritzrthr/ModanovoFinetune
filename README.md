@@ -66,7 +66,40 @@ Fine-tune from pretrained Casanovo weights:
 modanovo train -c <config_path> -m <model_path> -p <val_paths> <train_paths>
 ```
 
-Where `<model_path>` points to the pretrained **Casanovo v4.0.0** weights.
+### Providing Training Data
+
+You can provide training and validation data in two ways:
+
+**1. Using Command-Line Arguments**
+
+Provide paths to your annotated MGF files directly on the command line. The `train` command takes one or more training files as positional arguments, and one or more validation files using the `-p` or `--validation_peak_path` flag.
+
+**Syntax:**
+```bash
+modanovo train <train_file1.mgf> [<train_file2.mgf>...] -p <val_file1.mgf> [-p <val_file2.mgf>...]
+```
+
+**2. Using a CSV File (for TMT flags)**
+
+For more complex setups, such as specifying TMT-labeled data, you can use the `--tmt-csv` option. This method is mutually exclusive with providing file paths directly on the command line.
+
+The CSV file must contain three columns:
+- `file_path`: The absolute path to the MGF file.
+- `tmt`: A boolean (`true` or `false`) indicating if the data is TMT-labeled.
+- `split`: The data split, either `train` or `validation`.
+
+**Syntax:**
+```bash
+modanovo train --tmt-csv /path/to/your/file_definitions.csv
+```
+
+**Example CSV (`file_definitions.csv`):**
+```csv
+file_path,tmt,split
+/data/tmt_train_set.mgf,true,train
+/data/non_tmt_train_set.mgf,false,train
+/data/tmt_validation_set.mgf,true,validation
+```
 
 ### Evaluation
 
@@ -94,7 +127,7 @@ Assuming you’ve installed Modanovo and have a model checkpoint:
 
 ```bash
 # from the repo root
-modanovo sequence \
+modanovo inference \
   -c modanovo/config.yaml \
   -m path/to/casanovo_or_modanovo_weights.ckpt \
   -o outputs/predictions.mztab

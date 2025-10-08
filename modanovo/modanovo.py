@@ -164,7 +164,7 @@ def evaluate(
 @main.command(cls=_SharedParams)
 @click.argument(
     "train_peak_path",
-    required=True,
+    required=False,
     nargs=-1,
     type=click.Path(exists=True, dir_okay=False),
 )
@@ -175,30 +175,79 @@ def evaluate(
     An annotated MGF file for validation, like from MassIVE-KB. Use this
     option multiple times to specify multiple files.
     """,
-    required=True,
+    required=False,
     multiple=True,
     type=click.Path(exists=True, dir_okay=False),
 )
+@click.option(
+    "--tmt-csv",
+    help="A CSV file specifying train/validation files and TMT flags. Mutually exclusive with providing peak paths directly.",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+)
 def train(
     train_peak_path: Tuple[str],
-    validation_peak_path: str,#Tuple[str],
+    validation_peak_path: Tuple[str],
     model: Optional[str],
     config: Optional[str],
     output: Optional[str],
     verbosity: str,
+    tmt_csv: Optional[str],
 ) -> None:
-    """Train a model on your own data.
-
-    TRAIN_PEAK_PATH must be one or more annoated MGF files, such as those
-    provided by MassIVE-KB, from which to train a new Casnovo model.
-    """
+    """Train a model on your own data.\n\n    TRAIN_PEAK_PATH must be one or more annoated MGF files, such as those\n    provided by MassIVE-KB, from which to train a new Casnovo model.\n    """
     output = setup_logging(output, verbosity)
     config, model = setup_model(model, config, output, True)
-    
-    print('train_peak_path', type(train_peak_path), train_peak_path)
-    print('validation_peak_path', type(validation_peak_path), validation_peak_path)
-    #train_peak_path = _get_peak_filenames(train_peak_path)
-    #validation_peak_path = _get_peak_filenames(validation_peak_path)
+
+    tmt_map = {}
+    if tmt_csv:
+        if train_peak_path or validation_peak_path:
+            logger.error("--tmt-csv cannot be used with positional train/validation paths.")
+            sys.exit(1)
+
+        logger.info("Reading training files and TMT flags from %s", tmt_csv)
+        train_files_from_csv = []
+        val_files_from_csv = []
+        
+        import csv
+        try:
+            with open(tmt_csv, "r", newline="") as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    file_path = str(Path(row["file_path"]).resolve())
+                    is_tmt = row["tmt"].lower() in ["true", "1", "t", "y", "yes"]
+                    split = row["split"].lower()
+
+                    if split == 'train':
+                        train_files_from_csv.append(file_path)
+                    elif split == 'validation':
+                        val_files_from_csv.append(file_path)
+                    else:
+                        logger.warning("Unknown split '%s' in CSV for file %s. Skipping.", row['split'], file_path)
+                        continue
+                    
+                    tmt_map[file_path] = is_tmt
+
+            train_peak_path = tuple(train_files_from_csv)
+            validation_peak_path = tuple(val_files_from_csv)
+
+        except (IOError, csv.Error, KeyError) as e:
+            logger.error("Failed to read or parse tmt-csv file: %s. Ensure it has 'file_path', 'tmt', and 'split' columns.", e)
+            sys.exit(1)
+
+    else: # No tmt_csv
+        if not train_peak_path or not validation_peak_path:
+            logger.error("Training and validation peak paths must be provided when not using --tmt-csv.")
+            sys.exit(1)
+        
+        all_files = list(train_peak_path) + list(validation_peak_path)
+        tmt_map = {str(Path(f).resolve()): False for f in all_files}
+
+    if not train_peak_path or not validation_peak_path:
+        logger.error("No training or validation files were specified.")
+        sys.exit(1)
+
+    config["tmt_map"] = tmt_map
+    logger.debug("TMT map: %s", tmt_map)
     
     with ModelRunner(config, model) as runner:
         logger.info("Training a model from:")
@@ -390,3 +439,4 @@ def _get_peak_filenames( paths: Iterable[str],
     
 if __name__ == "__main__":
     main()
+

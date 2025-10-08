@@ -21,6 +21,20 @@ from depthcharge.data import (
 
 logger = logging.getLogger("modanovo")
 
+class TmtFlagProvider:
+    def __init__(self, tmt_map):
+        self.tmt_map = {str(Path(k).resolve()): v for k, v in tmt_map.items()} if tmt_map else {}
+        self.current_file = None
+
+    def set_file(self, file_path):
+        self.current_file = str(Path(file_path).resolve())
+
+    def get_flag(self, spectrum_dict):
+        if self.current_file is None:
+            return False
+        return self.tmt_map.get(self.current_file, False)
+
+
 
 def scale_to_unit_norm(spectrum):
     """
@@ -320,5 +334,6 @@ class DeNovoDataModule(pl.LightningDataModule):
                                         pin_memory=False,
                                         #persistent_workers=True,
                                        )
+
 
 

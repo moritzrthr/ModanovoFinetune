@@ -382,6 +382,7 @@ class ModelRunner:
                                   tokenizer=tokenizer,
                                   shuffle=self.config.shuffle,
                                   buffer_size=self.config.buffer_size,
+                                  tmt_map=self.config.get("tmt_map"),
                                 )
                           
         if not train:
@@ -416,5 +417,6 @@ class ModelRunner:
             return DDPStrategy(find_unused_parameters=False, static_graph=True)
         else:
             return "auto"
+
 
 

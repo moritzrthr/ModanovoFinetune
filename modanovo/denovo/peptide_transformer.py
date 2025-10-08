@@ -60,6 +60,7 @@ class DanielasPeptideDecoder(torch.nn.Module):
             self.pos_encoder = torch.nn.Identity()
 
         self.charge_encoder = torch.nn.Embedding(max_charge, d_model)
+        self.tmtTrueFalse_encoder = torch.nn.Embedding(2, d_model)
         
         # Additional model components
         self.mass_encoder = FloatEncoder(d_model)
@@ -132,6 +133,8 @@ class DanielasPeptideDecoder(torch.nn.Module):
         precursors: torch.Tensor,
         memory: torch.Tensor,
         memory_key_padding_mask: torch.Tensor,
+        tmt: torch.Tensor | None = None,          # <— NEU: TMT-Flag rein
++    
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Predict the next amino acid for a collection of sequences.
 
@@ -166,14 +169,23 @@ class DanielasPeptideDecoder(torch.nn.Module):
         # Encode everything:
         masses = self.mass_encoder(precursors[:, None, 0]) # self.mass_encoder(precursors[:, None, [0]])
         charges = self.charge_encoder(precursors[:, 1].int() - 1)
-        precursors = masses + charges[:, None, :]
+        prec_emb = masses + charges[:, None, :]
+
+        # --- TMT Conditioning (Add-on auf den Precursor) ---
+        if tmt is not None:
+            # erwartet: tmt shape (B,), Werte {0,1}
+            if tmt.dtype != torch.long:
+                tmt = tmt.to(torch.long)
+            tmt = tmt.to(self.device)
+            tmt_vec = self.tmtTrueFalse_encoder(tmt)     # (B, d_model)
+            prec_emb = prec_emb + tmt_vec[:, None, :]    # (B, 1, d_model)
 
         # Feed through model:
         if tokens is not None:
             tokens = self.aa_encoder(tokens)
-            tgt = torch.cat([precursors, tokens], dim=1)
+            tgt = torch.cat([prec_emb, tokens], dim=1)
         else:
-            tgt = precursors
+            tgt = prec_emb
             
         tgt_key_padding_mask = tgt.sum(axis=2) == 0
         tgt = self.pos_encoder(tgt)
@@ -202,3 +214,4 @@ def generate_tgt_mask(sz: int) -> torch.Tensor:
         The length of the target sequence.
     """
     return ~torch.triu(torch.ones(sz, sz, dtype=torch.bool)).transpose(0, 1)
+
