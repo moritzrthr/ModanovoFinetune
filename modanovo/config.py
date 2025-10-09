@@ -51,6 +51,7 @@ class Config:
         dropout=float,
         dim_intensity=int,
         max_length=int,
+        base_residues=dict,
         expanded_residues=dict,
         n_log=int,
         tb_summarywriter=str,
@@ -176,3 +177,4 @@ class Config:
             The output file.
         """
         shutil.copyfile(cls._default_config, output)
+

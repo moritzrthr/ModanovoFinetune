@@ -211,6 +211,7 @@ class ModelRunner:
     def initialize_tokenizer(self) -> None:
         
         self.tokenizer = DanielasPeptideTokenizer(
+            base_residues=self.config.base_residues,
             expanded_residues=self.config.expanded_residues,
             replace_isoleucine_with_leucine=True,
             reverse=True,

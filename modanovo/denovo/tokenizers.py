@@ -254,6 +254,7 @@ class DanielasPeptideTokenizer(BaseTokenizer):
 
     def __init__(
         self,
+        base_residues: dict[str, float] | None = None,
         expanded_residues: dict[str, float] | None = None,
         replace_isoleucine_with_leucine: bool = True,
         reverse: bool = True, ##### very important here
@@ -261,7 +262,11 @@ class DanielasPeptideTokenizer(BaseTokenizer):
     ) -> None:
         """Initialize a PeptideTokenizer."""
         self.replace_isoleucine_with_leucine = replace_isoleucine_with_leucine
-        self.residues = self.residues.copy()
+
+        if base_residues:
+            self.residues = base_residues.copy()
+        else:
+            self.residues = self.residues.copy()
         
         self.n_default_residues = len(self.residues)
         

@@ -55,8 +55,44 @@ save_top_k:
 model_save_folder_path: "/data/nasif12/home_if12/rotm/tmtPrep/sanityCheck/overfittedWeights"
 # Model validation and checkpointing frequency in training steps
 val_check_interval: 50_000
-# expanded residues not contained in tokenizer
-expanded_residues: 
+
+
+base_residues:
+  "G": 57.021464
+  "A": 71.037114
+  "S": 87.032028
+  "P": 97.052764
+  "V": 99.068414
+  "T": 101.047670
+  "C[+57.021]": 160.030649   # 103.009185 + 57.021464
+  "L": 113.084064
+  "I": 113.084064
+  "N": 114.042927
+  "D": 115.026943
+  "Q": 128.058578
+  "K": 128.094963
+  "E": 129.042593
+  "M": 131.040485
+  "H": 137.058912
+  "F": 147.068414
+  "R": 156.101111
+  "Y": 163.063329
+  "W": 186.079313
+
+  # Amino acid modifications.
+  "M[+15.995]": 147.035400    # Met oxidation:   131.040485 + 15.994915
+  "N[+0.984]": 115.026943     # Asn deamidation: 114.042927 +  0.984016
+  "Q[+0.984]": 129.042594     # Gln deamidation: 128.058578 +  0.984016
+
+  # N-terminal modifications.
+  "[+42.011]-": 42.010565      # Acetylation
+  "[+43.006]-": 43.005814      # Carbamylation
+  "[-17.027]-": -17.026549     # NH3 loss
+
+  #"[+43.006-17.027]-": 25.980265   # Carbamylation and NH3 loss              
+  "[+25.980]-": 25.980265
+
+  "$": 0                      ########### stop / end token
   "E[-18.011]": 111.03202800000001
   "K[+114.043]": 242.13789000000003
   "K[+42.011]": 170.105528
@@ -69,11 +105,14 @@ expanded_residues:
   "T[+79.966]": 181.01400999999998
   "T[+203.079]": 304.127052
   "Y[+79.966]": 243.02966
-  "K[+229.163]": 357.274560  # 128.094963 (K) + 229.162932
-  "[+229.163]-": 229.162932     # TMT10 N-term
-  "K[+343.206]": 471.300822  # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 114.042927 (UNIMOD:121, GG)
-  "K[+271.173]": 399.268460  # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 42.010565 (UNIMOD:1, Acetyl)
-  "K[+243.179]": 371.273545  # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 14.015650 (UNIMOD:34, Methyl)
+
+expanded_residues:
+  "K[+229.163]": 357.274560   # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10)
+  "[+229.163]-": 229.162932   # TMT10 N-term
+  "K[+343.206]": 471.300822   # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 114.042927 (UNIMOD:121, GG)
+  "K[+271.173]": 399.268460   # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 42.010565 (UNIMOD:1, Acetyl)
+  "K[+243.179]": 371.273545   # 128.094963 (K) + 229.162932 (UNIMOD:737, TMT10) + 14.015650 (UNIMOD:34, Methyl)
+
 
 # Set to true if training should start from a model
 # trained only with default residues
