@@ -104,6 +104,7 @@ class ModelRunner:
         self,
         train_peak_path: Iterable[str],
         valid_peak_path: Iterable[str],
+        tmt_map: Optional[dict] = None,
     ) -> None:
         """Train the model.
 
@@ -113,6 +114,8 @@ class ModelRunner:
             The path to the MS data files for training.
         valid_peak_path : iterable of str
             The path to the MS data files for validation.
+        tmt_map : dict, optional
+            A dictionary mapping file paths to a boolean indicating if it is a TMT experiment.
 
         Returns
         -------
@@ -125,7 +128,7 @@ class ModelRunner:
         self.initialize_tokenizer()
         self.initialize_trainer(train=True)
         
-        self.initialize_data_module(train_peak_path, valid_peak_path)
+        self.initialize_data_module(train_peak_path, valid_peak_path, tmt_map=tmt_map)
         
         logger.info(f'Finished building data loaders' ) #, n_workers: {self.config.n_workers}
         _train_loader = self.train_loader.train_dataloader()
@@ -348,7 +351,7 @@ class ModelRunner:
             )
 
     def initialize_data_module(
-        self, peak_path, peak_path_val=None, train=True, annotated=True,
+        self, peak_path, peak_path_val=None, train=True, annotated=True, tmt_map: Optional[dict] = None,
     ) -> None:
         """Initialize the data module
 
@@ -382,7 +385,7 @@ class ModelRunner:
                                   tokenizer=tokenizer,
                                   shuffle=self.config.shuffle,
                                   buffer_size=self.config.buffer_size,
-                                  tmt_map=self.config.get("tmt_map"),
+                                  tmt_map=tmt_map,
                                 )
                           
         if not train:

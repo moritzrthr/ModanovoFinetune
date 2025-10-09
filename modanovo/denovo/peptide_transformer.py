@@ -133,8 +133,7 @@ class DanielasPeptideDecoder(torch.nn.Module):
         precursors: torch.Tensor,
         memory: torch.Tensor,
         memory_key_padding_mask: torch.Tensor,
-        tmt: torch.Tensor | None = None,          # <— NEU: TMT-Flag rein
-+    
+        tmt: torch.Tensor | None = None,          # <— NEU: TMT-Flag rein   
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Predict the next amino acid for a collection of sequences.
 

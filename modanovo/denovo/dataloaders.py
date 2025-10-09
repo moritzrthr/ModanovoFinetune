@@ -88,6 +88,7 @@ class DeNovoDataModule(pl.LightningDataModule):
         train_dataset_paths: Optional[str] = None,
         valid_dataset_paths: Optional[str] = None,
         test_dataset_paths: Optional[str] = None,
+        tmt_map: Optional[dict] = None,
         train_batch_size: int = 128,
         eval_batch_size: int = 128,
         n_peaks: Optional[int] = 150,
@@ -129,12 +130,18 @@ class DeNovoDataModule(pl.LightningDataModule):
                             preprocessing.scale_intensity("root",1),
                             scale_to_unit_norm #preprocessing.scale_to_unit_norm,
                             ]
+
+        self.tmt_map = tmt_map
+        self.tmt_provider = TmtFlagProvider(self.tmt_map)
+        tmt_field = CustomField("tmt", self.tmt_provider.get_flag, pa.bool_())
+
         self.custom_field_unannotated = [ CustomField( "scans", 
                                                     lambda x: x["params"]["scans"] if 'scans' in x["params"] else x["params"]["title"],
                                                     pa.string()),
                                          
                                          CustomField( "title", 
-                                                    lambda x: x["params"]["title"], pa.string())
+                                                    lambda x: x["params"]["title"], pa.string()),
+                                         tmt_field
                                         ]
         self.custom_field_annotated = self.custom_field_unannotated + [  CustomField( "seq", lambda x: x["params"]["seq"], pa.string())
                                       ]
@@ -195,6 +202,7 @@ class DeNovoDataModule(pl.LightningDataModule):
         custom_field = self.custom_field_annotated if annotated else self.custom_field_unannotated
         dset = self.check_existing_lance(paths, lance_path, annotated)
         if dset is None:
+            self.tmt_provider.set_file(paths[0])
             if annotated:
                 ## create new
                 dset = AnnotatedSpectrumDataset(spectra=paths[0],
@@ -214,6 +222,7 @@ class DeNovoDataModule(pl.LightningDataModule):
                                     )
     
             for i in range(1, len(paths)):
+                self.tmt_provider.set_file(paths[i])
                 if annotated:
                     dset.add_spectra(paths[i],
                                    custom_fields=custom_field,

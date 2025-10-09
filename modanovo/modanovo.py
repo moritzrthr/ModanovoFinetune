@@ -99,6 +99,7 @@ def main() -> None:
     return
 
 
+
 @main.command(cls=_SharedParams)
 @click.argument(
     "peak_path",
@@ -246,7 +247,6 @@ def train(
         logger.error("No training or validation files were specified.")
         sys.exit(1)
 
-    config["tmt_map"] = tmt_map
     logger.debug("TMT map: %s", tmt_map)
     
     with ModelRunner(config, model) as runner:
@@ -258,7 +258,7 @@ def train(
         for peak_file in validation_peak_path:
             logger.info("  %s", peak_file)
 
-        runner.train(train_peak_path, validation_peak_path)
+        runner.train(train_peak_path, validation_peak_path, tmt_map=tmt_map) 
 
     logger.info("DONE!")
 
