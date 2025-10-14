@@ -746,7 +746,7 @@ class Spec2Pep(pl.LightningModule):
             else:
                 yield []
 
-    def _forward_step(self, batch) -> Tuple[torch.Tensor, torch.Tensor]:
+    def _forward_step(self, batch) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """
         The forward learning step.
 
@@ -770,14 +770,12 @@ class Spec2Pep(pl.LightningModule):
             The individual amino acid scores for each prediction.
         tokens : torch.Tensor of shape (n_spectra, length)
             The predicted tokens for each spectrum.
+        tmt : torch.Tensor of shape (n_spectra,)
+            Boolean flags indicating TMT labels.
         """
-        #tokens = self.tokenizer.tokenize(sequences)
-        #tokens = tokens.type_as(spectra) #move to correct devide
-        #tokens = tokens.type(torch.long) # cast as long
-        
         spectra, precursors, tokens, tmt = self._process_batch(batch)
         decoded = self.decoder(tokens, precursors, *self.encoder(spectra), tmt=tmt)
-        return decoded, tokens
+        return decoded, tokens, tmt
 
     def training_step(self, batch, *args, mode: str = "train",) -> torch.Tensor:
         """
@@ -797,24 +795,43 @@ class Spec2Pep(pl.LightningModule):
             The loss of the training step.
         """
         
-        pred, truth = self._forward_step(batch)
-        pred_tokens = torch.argmax(pred[:, :-1, :], dim=2)
-        pred = pred[:, :-1, :].reshape(-1, self.vocab_size + 1)
+        pred, truth, tmt = self._forward_step(batch)
         batch_size = truth.shape[0]
-        
-        if mode == "train":
-            loss = self.celoss(pred, truth.flatten())
-        else:
-            loss = self.val_celoss(pred, truth.flatten())
+
+        # Calculate overall loss for backward pass
+        loss_fn = self.celoss if mode == "train" else self.val_celoss
+        overall_loss = loss_fn(pred[:, :-1, :].reshape(-1, self.vocab_size + 1), truth.flatten())
         self.log(
             f"{mode}_CELoss",
-            loss.detach(),
+            overall_loss.detach(),
             on_step=False,
             on_epoch=True,
             sync_dist=True,
             batch_size=batch_size
         )
-        return loss
+
+        # Calculate and log differentiated loss if TMT info is available
+        if tmt is not None:
+            tmt_mask = tmt.bool()
+            nontmt_mask = ~tmt_mask
+
+            # TMT loss
+            if tmt_mask.any():
+                pred_tmt = pred[tmt_mask, :-1, :].reshape(-1, self.vocab_size + 1)
+                truth_tmt = truth[tmt_mask].flatten()
+                if truth_tmt.shape[0] > 0:
+                    loss_tmt = loss_fn(pred_tmt, truth_tmt)
+                    self.log(f"{mode}_CELoss_tmt", loss_tmt.detach(), on_step=False, on_epoch=True, sync_dist=True, batch_size=tmt_mask.sum())
+
+            # Non-TMT loss
+            if nontmt_mask.any():
+                pred_nontmt = pred[nontmt_mask, :-1, :].reshape(-1, self.vocab_size + 1)
+                truth_nontmt = truth[nontmt_mask].flatten()
+                if truth_nontmt.shape[0] > 0:
+                    loss_nontmt = loss_fn(pred_nontmt, truth_nontmt)
+                    self.log(f"{mode}_CELoss_non_tmt", loss_nontmt.detach(), on_step=False, on_epoch=True, sync_dist=True, batch_size=nontmt_mask.sum())
+
+        return overall_loss
 
     def validation_step( self, batch, *args ) -> torch.Tensor:
         """
@@ -954,37 +971,37 @@ class Spec2Pep(pl.LightningModule):
         """
         Log the training loss at the end of each epoch.
         """
-        if "train_CELoss" in self.trainer.callback_metrics:
-            train_loss = self.trainer.callback_metrics["train_CELoss"].detach().item()
-        else:
-            train_loss = np.nan
+        callback_metrics = self.trainer.callback_metrics
         metrics = {
             "step": self.trainer.global_step,
-            "train": train_loss,
+            "train": callback_metrics.get("train_CELoss", torch.tensor(np.nan)).detach().item(),
+            "train_tmt": callback_metrics.get("train_CELoss_tmt", torch.tensor(np.nan)).detach().item(),
+            "train_non_tmt": callback_metrics.get("train_CELoss_non_tmt", torch.tensor(np.nan)).detach().item(),
         }
         self._history.append(metrics)
-        self._log_history()
 
     def on_validation_epoch_end(self) -> None:
         """
         Log the validation metrics at the end of each epoch.
         """
         callback_metrics = self.trainer.callback_metrics
-        metrics = {
-            "step": self.trainer.global_step,
-            "valid": callback_metrics["valid_CELoss"].detach().item(),
-        }
+        # Find the metrics dict from the train hook and update it
+        metrics = next((m for m in reversed(self._history) if m["step"] == self.trainer.global_step), None)
+        if metrics is None:
+            # This can happen if validation runs without a training step (e.g. sanity check)
+            metrics = {"step": self.trainer.global_step}
+            self._history.append(metrics)
+
+        metrics.update({
+            "valid": callback_metrics.get("valid_CELoss", torch.tensor(np.nan)).detach().item(),
+            "valid_tmt": callback_metrics.get("valid_CELoss_tmt", torch.tensor(np.nan)).detach().item(),
+            "valid_non_tmt": callback_metrics.get("valid_CELoss_non_tmt", torch.tensor(np.nan)).detach().item(),
+        })
 
         if self.calculate_precision:
-            metrics["valid_aa_precision"] = (
-                callback_metrics["aa_precision"].detach().item()
-            )
-            metrics["valid_pep_precision"] = (
-                callback_metrics["pep_precision"]
-                .detach()
-                .item()
-            )
-        self._history.append(metrics)
+            metrics["valid_aa_precision"] = callback_metrics.get("aa_precision", torch.tensor(np.nan)).detach().item()
+            metrics["valid_pep_precision"] = callback_metrics.get("pep_precision", torch.tensor(np.nan)).detach().item()
+
         self._log_history()
 
     def on_predict_batch_end(
@@ -1037,22 +1054,29 @@ class Spec2Pep(pl.LightningModule):
         """
         Write log to console, if requested.
         """
-        # Log only if all output for the current epoch is recorded.
-        if len(self._history) == 0:
+        # Don't log if history is empty or the entry for the current step is incomplete
+        if not self._history or "valid" not in self._history[-1]:
             return
-        if len(self._history) == 1:
-            header = "Step\tTrain loss\tValid loss\t"
-            if self.calculate_precision:
-                header += "Peptide precision\tAA precision"
 
-            logger.info(header)
         metrics = self._history[-1]
+        # Log header if it's the first valid entry
+        is_first_log = len(self._history) == 1 or (len(self._history) > 1 and "valid" not in self._history[-2])
+        if is_first_log:
+            header = "Step\tTrain loss\tValid loss\tTrain TMT\tTrain non-TMT\tValid TMT\tValid non-TMT"
+            if self.calculate_precision:
+                header += "\tPeptide precision\tAA precision"
+            logger.info(header)
+
         if metrics["step"] % self.n_log == 0:
-            msg = "%i\t%.6f\t%.6f"
+            msg = "%i\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f"
             vals = [
                 metrics["step"],
                 metrics.get("train", np.nan),
                 metrics.get("valid", np.nan),
+                metrics.get("train_tmt", np.nan),
+                metrics.get("train_non_tmt", np.nan),
+                metrics.get("valid_tmt", np.nan),
+                metrics.get("valid_non_tmt", np.nan),
             ]
 
             if self.calculate_precision:

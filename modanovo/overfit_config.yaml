@@ -47,14 +47,14 @@ random_seed: 454
 # Logging frequency in training steps
 n_log: 1
 # Tensorboard directory to use for keeping track of training metrics
-tb_summarywriter:
+tb_summarywriter: "/data/nasif12/home_if12/rotm/tmtPrep/sanityCheck/tensorboardLogs"
 # Save the top k model checkpoints during training. -1 saves all, and
 # leaving this field empty saves none.
-save_top_k: 
+save_top_k: 1
 # Path to saved checkpoints
 model_save_folder_path: "/data/nasif12/home_if12/rotm/tmtPrep/sanityCheck/overfittedWeights"
 # Model validation and checkpointing frequency in training steps
-val_check_interval: 50_000
+val_check_interval: 50
 
 
 base_residues:
@@ -143,14 +143,14 @@ dim_feedforward: 1024
 # Number of transformer layers in spectrum encoder and peptide decoder
 n_layers: 9
 # Dropout rate for model weights
-dropout: 0.1
+dropout: 0.0
 # Number of dimensions to use for encoding peak intensity
 # Projected up to ``dim_model`` by default and summed with the peak m/z encoding
 dim_intensity:
 # Max decoded peptide length
 max_length: 100
 # Learning rate for weight updates during training
-learning_rate: 1e-5
+learning_rate: 1e-3
 # Regularization term for weight updates
 weight_decay: 1e-5
 # Amount of label smoothing when computing the training loss
@@ -158,9 +158,9 @@ train_label_smoothing: 0.01
 
 # TRAINING/INFERENCE OPTIONS
 # Number of spectra in one training batch
-train_batch_size: 32
+train_batch_size: 8
 # Number of validation steps to run before training begins
-num_sanity_val_steps: 0
+num_sanity_val_steps: -1
 # Calculate peptide and amino acid precision during training. this
 # is expensive, so we recommend against it.
 calculate_precision: False
@@ -175,8 +175,9 @@ gradient_clip_algorithm: "norm"
 precision: 32 
 # Number of warmup epochs for learning rate scheduler
 warm_up_epochs: 1
-max_epochs: 50
+max_epochs: 100
 
 resume_training_from : #'last', 'best', 'path'
 early_stopping_patience: 30
 discarded_residue_predictions: 
+
