@@ -103,9 +103,18 @@ def main() -> None:
 @main.command(cls=_SharedParams)
 @click.argument(
     "peak_path",
-    required=True,
+    required=False,
     nargs=-1,
     type=click.Path(exists=True, dir_okay=False),
+)
+@click.option(
+    "--tmt-csv",
+    help="""A CSV file specifying input files and TMT flags.
+    The CSV must have 'file_path' and 'tmt' columns.
+    This is mutually exclusive with providing peak paths directly.
+    """,
+    type=click.path.Path(exists=True, dir_okay=False),
+    default=None,
 )
 def sequence(
     peak_path: Tuple[str],
@@ -113,20 +122,58 @@ def sequence(
     config: Optional[str],
     output: Optional[str],
     verbosity: str,
+    tmt_csv: Optional[str],
 ) -> None:
     """De novo sequence peptides from tandem mass spectra.
 
-    PEAK_PATH must be one or more mzMl, mzXML, or MGF files from which
-    to sequence peptides.
+    PEAK_PATH must be one or more mzML, mzXML, or MGF files from which
+    to sequence peptides. Alternatively, use --tmt-csv to provide
+    a CSV with file paths and TMT information.
     """
     output = setup_logging(output, verbosity)
     config, model = setup_model(model, config, output, False)
+
+    tmt_map = {}
+    if tmt_csv:
+        if peak_path:
+            logger.error("--tmt-csv cannot be used with positional peak_path arguments.")
+            sys.exit(1)
+
+        logger.info("Reading inference files and TMT flags from %s", tmt_csv)
+        files_from_csv = []
+        import csv
+        try:
+            with open(tmt_csv, "r", newline="") as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    file_path = str(Path(row["file_path"]).resolve())
+                    is_tmt = row["tmt"].lower() in ["true", "1", "t", "y", "yes"]
+                    files_from_csv.append(file_path)
+                    tmt_map[file_path] = is_tmt
+            
+            peak_path = tuple(files_from_csv)
+
+        except (IOError, csv.Error, KeyError) as e:
+            logger.error("Failed to read or parse tmt-csv file: %s. Ensure it has 'file_path' and 'tmt' columns.", e)
+            sys.exit(1)
+
+    else:
+        if not peak_path:
+            logger.error("No peak files specified. Provide peak paths as arguments or use --tmt-csv.")
+            sys.exit(1)
+        # Default behavior: assume non-TMT for all files if no tmt_csv is given
+        tmt_map = {str(Path(f).resolve()): False for f in peak_path}
+
+    if not peak_path:
+        logger.error("No peak files to process.")
+        sys.exit(1)
+
     with ModelRunner(config, model) as runner:
         logger.info("Sequencing peptides from:")
         for peak_file in peak_path:
             logger.info("  %s", peak_file)
 
-        runner.predict(peak_path, output)
+        runner.predict(peak_path, output, tmt_map=tmt_map)
 
     logger.info("DONE!")
 

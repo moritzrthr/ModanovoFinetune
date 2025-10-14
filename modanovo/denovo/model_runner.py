@@ -176,7 +176,7 @@ class ModelRunner:
         
         self.trainer.validate(self.model, self.test_loader.test_dataloader())
 
-    def predict(self, peak_path: Iterable[str], output: str) -> None:
+    def predict(self, peak_path: Iterable[str], output: str, tmt_map: Optional[dict] = None) -> None:
         """Predict peptide sequences with a trained model.
 
         Parameters
@@ -185,6 +185,8 @@ class ModelRunner:
             The path with the MS data files for predicting peptide sequences.
         output : str
             Where should the output be saved?
+        tmt_map : dict, optional
+            A dictionary mapping file paths to a boolean indicating if it is a TMT experiment.
 
         Returns
         -------
@@ -203,9 +205,9 @@ class ModelRunner:
         self.model.out_writer = self.writer
 
         self.writer.set_ms_run(peak_path)
-        self.initialize_data_module(peak_path=peak_path, train=False, 
-                                    annotated=self.config.save_correct_seq)
-        
+        self.initialize_data_module(peak_path=peak_path, train=False,
+                                    annotated=self.config.save_correct_seq, tmt_map=tmt_map)
+
         self.trainer.predict(self.model, self.test_loader.test_dataloader())
 
     def initialize_tokenizer(self) -> None:

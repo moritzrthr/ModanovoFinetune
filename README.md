@@ -57,48 +57,19 @@ Modanovo supports three modes: **training**, **evaluation**, and **inference**.
 Train a new model from scratch:
 
 ```bash
-modanovo train -c <config_path> -p <val_paths> <train_paths>
+modanovo train -c <config_path> <train_paths> -p <val_paths>
 ```
 
 Fine-tune from pretrained Casanovo weights:
 
 ```bash
-modanovo train -c <config_path> -m <model_path> -p <val_paths> <train_paths>
+modanovo train -c <config_path> -m <model_path> <train_paths> -p <val_paths>
 ```
 
-### Providing Training Data
+For datasets containing a mix of TMT-labeled and unlabeled spectra, you can provide a CSV file to specify which files to use for training/validation and whether they are TMT-labeled. The CSV must contain `file_path`, `tmt`, and `split` columns.
 
-You can provide training and validation data in two ways:
-
-**1. Using Command-Line Arguments**
-
-Provide paths to your annotated MGF files directly on the command line. The `train` command takes one or more training files as positional arguments, and one or more validation files using the `-p` or `--validation_peak_path` flag.
-
-**Syntax:**
 ```bash
-modanovo train <train_file1.mgf> [<train_file2.mgf>...] -p <val_file1.mgf> [-p <val_file2.mgf>...]
-```
-
-**2. Using a CSV File (for TMT flags)**
-
-For more complex setups, such as specifying TMT-labeled data, you can use the `--tmt-csv` option. This method is mutually exclusive with providing file paths directly on the command line.
-
-The CSV file must contain three columns:
-- `file_path`: The absolute path to the MGF file.
-- `tmt`: A boolean (`true` or `false`) indicating if the data is TMT-labeled.
-- `split`: The data split, either `train` or `validation`.
-
-**Syntax:**
-```bash
-modanovo train --tmt-csv /path/to/your/file_definitions.csv
-```
-
-**Example CSV (`file_definitions.csv`):**
-```csv
-file_path,tmt,split
-/data/tmt_train_set.mgf,true,train
-/data/non_tmt_train_set.mgf,false,train
-/data/tmt_validation_set.mgf,true,validation
+modanovo train -c <config_path> --tmt-csv <path_to_your_labels.csv>
 ```
 
 ### Evaluation
@@ -106,15 +77,21 @@ file_path,tmt,split
 Evaluate a trained model on validation/test spectra:
 
 ```bash
-modanovo evaluate -c <config_path> -m <model_path> -p <val_paths>
+modanovo evaluate -c <config_path> -m <model_path> <annotated_peak_paths>
 ```
 
 ### Inference
 
-Run Modanovo in inference mode:
+Run Modanovo in inference mode on a set of spectrum files (e.g., MGFs). By default, all spectra are assumed to be non-TMT-labeled.
 
 ```bash
-modanovo sequence -c <config_path> -m <model_path> -o <out_path>
+modanovo sequence -c <config_path> -m <model_path> -o <out_path> <peak_paths>
+```
+
+To process a mix of TMT-labeled and unlabeled spectra, you can provide a CSV file using the `--tmt-csv` flag. The CSV must contain `file_path` and `tmt` columns. When using this option, do not pass peak paths as direct arguments.
+
+```bash
+modanovo sequence -c <config_path> -m <model_path> -o <out_path> --tmt-csv <path_to_your_labels.csv>
 ```
 
 This writes peptide sequence predictions in **`.mzTab`** format.
