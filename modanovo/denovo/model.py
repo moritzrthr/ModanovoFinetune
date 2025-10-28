@@ -257,7 +257,7 @@ class Spec2Pep(pl.LightningModule):
         spectra, precursors, _, tmt = self._process_batch(batch)
         return self.beam_search_decode( spectra, precursors, tmt) 
     
-        def beam_search_decode(
+    def beam_search_decode(
             self, spectra: torch.Tensor, precursors: torch.Tensor, tmt: torch.Tensor
         ) -> List[List[Tuple[float, np.ndarray, str]]]:
             """

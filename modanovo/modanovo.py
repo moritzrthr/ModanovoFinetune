@@ -113,7 +113,7 @@ def main() -> None:
     The CSV must have 'file_path' and 'tmt' columns.
     This is mutually exclusive with providing peak paths directly.
     """,
-    type=click.path.Path(exists=True, dir_okay=False),
+    type=click.Path(exists=True, dir_okay=False),
     default=None,
 )
 def sequence(
