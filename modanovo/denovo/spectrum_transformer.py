@@ -36,11 +36,15 @@ class DanielasSpectrumEncoder(torch.nn.Module):
         dropout=0,
         peak_encoder=True,
         dim_intensity=None,
+        tmt_encoder_conditioning: bool = False,
     ):
         """Initialize a SpectrumEncoder"""
         super().__init__()
 
-        self.latent_spectrum = torch.nn.Parameter(torch.randn(1, 1, d_model))
+        self.latent_base = torch.nn.Parameter(torch.randn(1, 1, d_model))
+        self.tmt_encoder_conditioning = tmt_encoder_conditioning
+        if self.tmt_encoder_conditioning:
+            self.tmt_encoder = torch.nn.Embedding(2, d_model)
 
         if peak_encoder:
             self.peak_encoder = PeakEncoder(
@@ -64,9 +68,7 @@ class DanielasSpectrumEncoder(torch.nn.Module):
             num_layers=n_layers,
         )
 
-    def forward(self, spectra, #mz_array: torch.Tensor,
-                      #  intensity_array: torch.Tensor
-               ):
+    def forward(self, spectra, tmt: torch.Tensor | None = None):
         """The forward pass.
 
         Parameters
@@ -96,7 +98,20 @@ class DanielasSpectrumEncoder(torch.nn.Module):
         peaks = self.peak_encoder(spectra)
 
         # Add the spectrum representation to each input:
-        latent_spectra = self.latent_spectrum.expand(peaks.shape[0], -1, -1)
+        latent_spectra = self.latent_base.expand(n_batch, -1, -1)
+
+        if self.tmt_encoder_conditioning and tmt is not None:
+            if tmt.dtype != torch.long:
+                tmt = tmt.to(torch.long)
+            tmt = tmt.to(self.device)
+            tmt_embedding = self.tmt_encoder(tmt)
+            latent_spectra = latent_spectra + tmt_embedding[:, None, :]
 
         peaks = torch.cat([latent_spectra, peaks], dim=1)
         return self.transformer_encoder(peaks, src_key_padding_mask=mask), mask
+    
+    @property
+    def device(self) -> torch.device:
+        """The current device for the model."""
+        return next(self.parameters()).device
+

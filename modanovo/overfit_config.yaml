@@ -12,7 +12,7 @@
 # Predictions outside the tolerance range are assigned a negative peptide score.
 precursor_mass_tol: 50  # ppm
 # Isotopes to consider when comparing predicted and observed precursor m/z's
-isotope_error_range: [0, 1]
+isotope_error_range: [0, 3]
 # The minimum length of predicted peptides
 min_peptide_len: 6
 # Number of spectra in one inference batch
@@ -52,7 +52,7 @@ tb_summarywriter: "/data/nasif12/home_if12/rotm/tmtPrep/sanityCheck/tensorboardL
 # leaving this field empty saves none.
 save_top_k: 1
 # Path to saved checkpoints
-model_save_folder_path: "/data/nasif12/home_if12/rotm/tmtPrep/sanityCheck/overfittedWeights"
+model_save_folder_path: "/data/nasif12/home_if12/rotm/tmtPrep/sanityCheckEncode/overfittedWeights"
 # Model validation and checkpointing frequency in training steps
 val_check_interval: 50
 
@@ -168,6 +168,7 @@ calculate_precision: False
 # Shuffling configurations for train set
 shuffle: True
 buffer_size: 100_000
+tmt_encoder_conditioning: True
 
 accumulate_grad_batches: 4
 gradient_clip_val: 2.

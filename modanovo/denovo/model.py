@@ -107,12 +107,12 @@ class Spec2Pep(pl.LightningModule):
         tb_summarywriter = None,
         lr: float = 0.05,
         weight_decay: float= 1e-05,
-
+        tmt_encoder_conditioning: bool = False,
         **kwargs: Dict,
     ):
         super().__init__()
-        self.save_hyperparameters()
-
+        self.save_hyperparameters(ignore=['tokenizer', 'out_writer'])
+        
         self.tokenizer = tokenizer
         self.vocab_size = len(self.tokenizer) # tokenizer already contains stop token 
         if train_from_default_residues:
@@ -131,6 +131,7 @@ class Spec2Pep(pl.LightningModule):
             n_layers=n_layers,
             dropout=dropout,
             dim_intensity=dim_intensity,
+            tmt_encoder_conditioning=tmt_encoder_conditioning,
         )
         self.decoder = DanielasPeptideDecoder(
             n_tokens=n_tokens,
@@ -141,8 +142,7 @@ class Spec2Pep(pl.LightningModule):
             dropout=dropout,
             max_charge=max_charge,
             n_expanded_tokens=n_expanded_tokens
-        )
-        
+        )        
         self.softmax = torch.nn.Softmax(2)
         self.celoss = torch.nn.CrossEntropyLoss(
             ignore_index=0, label_smoothing=train_label_smoothing
@@ -198,9 +198,9 @@ class Spec2Pep(pl.LightningModule):
             latest depthcharge version
         
         Each batch is a dict and contains these keys: 
-             ['peak_file', 'scan_id', 'ms_level', 'precursor_mz',
-             'precursor_charge', 'mz_array', 'intensity_array',
-             'seq']
+            ['peak_file', 'scan_id', 'ms_level', 'precursor_mz',
+            'precursor_charge', 'mz_array', 'intensity_array',
+            'seq']
         Returns
         -------
         spectra : torch.Tensor of shape (batch_size, n_peaks, 2)
@@ -218,8 +218,8 @@ class Spec2Pep(pl.LightningModule):
         precursor_charges = batch["precursor_charge"]
         precursor_masses = (precursor_mzs - 1.007276) * precursor_charges
         precursors = torch.vstack([precursor_masses, precursor_charges, 
-                                 precursor_mzs
-                                ] ).T.float()
+                                     precursor_mzs
+                                   ] ).T.float()
         
         mzs, ints = batch['mz_array'], batch['intensity_array']
         #spectra = torch.dstack([mzs, ints] ).float()
@@ -255,122 +255,122 @@ class Spec2Pep(pl.LightningModule):
             the amino acid scores, and the predicted peptide sequence.
         """
         spectra, precursors, _, tmt = self._process_batch(batch)
-        return self.beam_search_decode( spectra, precursors, tmt) 
-    
+        return self.beam_search_decode( spectra, precursors, tmt)
+
     def beam_search_decode(
-            self, spectra: torch.Tensor, precursors: torch.Tensor, tmt: torch.Tensor
-        ) -> List[List[Tuple[float, np.ndarray, str]]]:
-            """
-            Beam search decoding of the spectrum predictions.
-    
-            Parameters
-            ----------
-            spectra : torch.Tensor of shape (n_spectra, n_peaks, 2)
-                The spectra for which to predict peptide sequences.
-                Axis 0 represents an MS/MS spectrum, axis 1 contains the peaks in
-                the MS/MS spectrum, and axis 2 is essentially a 2-tuple specifying
-                the m/z-intensity pair for each peak. These should be zero-padded,
-                such that all the spectra in the batch are the same length.
-            precursors : torch.Tensor of size (n_spectra, 3)
-                The measured precursor mass (axis 0), precursor charge (axis 1), and
-                precursor m/z (axis 2) of each MS/MS spectrum.
-            tmt : torch.Tensor
-                A boolean tensor indicating if the spectrum is TMT labeled.
-    
-            Returns
-            -------
-            pred_peptides : List[List[Tuple[float, np.ndarray, str]]]
-                For each spectrum, a list with the top peptide prediction(s). A
-                peptide predictions consists of a tuple with the peptide score,
-                the amino acid scores, and the predicted peptide sequence.
-            """
-            memories, mem_masks = self.encoder(spectra)
-            # Get tokens to discard from predictions 
-            discarded = self.tokenizer.discarded_residue_predictions
-            
-            # Sizes.
-            batch = spectra.shape[0]  # B
-            length = self.max_length + 1  # L
-            vocab = self.vocab_size + 1  # V
-            beam = self.n_beams  # S
-    
-            # Initialize scores and tokens.
-            scores = torch.full(
-                size=(batch, length, vocab, beam), fill_value=torch.nan
+        self, spectra: torch.Tensor, precursors: torch.Tensor, tmt: torch.Tensor
+    ) -> List[List[Tuple[float, np.ndarray, str]]]:
+        """
+        Beam search decoding of the spectrum predictions.
+
+        Parameters
+        ----------
+        spectra : torch.Tensor of shape (n_spectra, n_peaks, 2)
+            The spectra for which to predict peptide sequences.
+            Axis 0 represents an MS/MS spectrum, axis 1 contains the peaks in
+            the MS/MS spectrum, and axis 2 is essentially a 2-tuple specifying
+            the m/z-intensity pair for each peak. These should be zero-padded,
+            such that all the spectra in the batch are the same length.
+        precursors : torch.Tensor of size (n_spectra, 3)
+            The measured precursor mass (axis 0), precursor charge (axis 1), and
+            precursor m/z (axis 2) of each MS/MS spectrum.
+        tmt : torch.Tensor
+            A boolean tensor indicating if the spectrum is TMT labeled.
+
+        Returns
+        -------
+        pred_peptides : List[List[Tuple[float, np.ndarray, str]]]
+            For each spectrum, a list with the top peptide prediction(s). A
+            peptide predictions consists of a tuple with the peptide score,
+            the amino acid scores, and the predicted peptide sequence.
+        """
+        memories, mem_masks = self.encoder(spectra, tmt)
+        # Get tokens to discard from predictions 
+        discarded = self.tokenizer.discarded_residue_predictions
+        
+        # Sizes.
+        batch = spectra.shape[0]  # B
+        length = self.max_length + 1  # L
+        vocab = self.vocab_size + 1  # V
+        beam = self.n_beams  # S
+
+        # Initialize scores and tokens.
+        scores = torch.full(
+            size=(batch, length, vocab, beam), fill_value=torch.nan
+        )
+        scores = scores.type_as(memories)
+        tokens = torch.zeros(batch, length, beam, dtype=torch.long, device=self.decoder.device)
+
+        # Create cache for decoded beams.
+        pred_cache = collections.OrderedDict((i, []) for i in range(batch))
+
+        # Get the first prediction.
+        pred = self.decoder(None, precursors, memories, mem_masks, tmt=tmt)
+        pred[:, :, discarded] = -10 #torch.min(pred).item()
+
+        pred = self.softmax(pred)
+        
+        tokens[:, 0, :] = torch.topk(pred[:, 0, :], beam, dim=1)[1]
+        scores[:, :1, :, :] = einops.repeat(pred, "B L V -> B L V S", S=beam)
+
+        # Make all tensors the right shape for decoding.
+        precursors = einops.repeat(precursors, "B L -> (B S) L", S=beam)
+        if tmt is not None:
+            tmt = einops.repeat(tmt, "B -> (B S)", S=beam)
+        mem_masks = einops.repeat(mem_masks, "B L -> (B S) L", S=beam)
+        memories = einops.repeat(memories, "B L V -> (B S) L V", S=beam)
+        tokens = einops.rearrange(tokens, "B L S -> (B S) L")
+        scores = einops.rearrange(scores, "B L V S -> (B S) L V")
+
+        # The main decoding loop.
+        for step in range(0, self.max_length):
+            # Terminate beams exceeding the precursor m/z tolerance and track
+            # all finished beams (either terminated or stop token predicted).
+            (
+                finished_beams,
+                beam_fits_precursor,
+                discarded_beams,
+            ) = self._finish_beams(tokens, precursors, step)
+            # Cache peptide predictions from the finished beams (but not the
+            # discarded beams).
+            self._cache_finished_beams(
+                tokens,
+                scores,
+                step,
+                finished_beams & ~discarded_beams,
+                beam_fits_precursor,
+                pred_cache,
             )
-            scores = scores.type_as(memories)
-            tokens = torch.zeros(batch, length, beam, dtype=torch.long, device=self.decoder.device)
-    
-            # Create cache for decoded beams.
-            pred_cache = collections.OrderedDict((i, []) for i in range(batch))
-    
-            # Get the first prediction.
-            pred = self.decoder(None, precursors, memories, mem_masks, tmt=tmt)
+
+            # Stop decoding when all current beams have been finished.
+            # Continue with beams that have not been finished and not discarded.
+            finished_beams |= discarded_beams
+            if finished_beams.all():
+                break
+            # Update the scores.
+            current_tmt = tmt[~finished_beams] if tmt is not None else None
+            pred = self.decoder(
+                tokens[~finished_beams, : step + 1],
+                precursors[~finished_beams, :],
+                memories[~finished_beams, :, :],
+                mem_masks[~finished_beams, :],
+                tmt=current_tmt,
+            )
             pred[:, :, discarded] = -10 #torch.min(pred).item()
-    
+            
             pred = self.softmax(pred)
             
-            tokens[:, 0, :] = torch.topk(pred[:, 0, :], beam, dim=1)[1]
-            scores[:, :1, :, :] = einops.repeat(pred, "B L V -> B L V S", S=beam)
-    
-            # Make all tensors the right shape for decoding.
-            precursors = einops.repeat(precursors, "B L -> (B S) L", S=beam)
-            if tmt is not None:
-                tmt = einops.repeat(tmt, "B -> (B S)", S=beam)
-            mem_masks = einops.repeat(mem_masks, "B L -> (B S) L", S=beam)
-            memories = einops.repeat(memories, "B L V -> (B S) L V", S=beam)
-            tokens = einops.rearrange(tokens, "B L S -> (B S) L")
-            scores = einops.rearrange(scores, "B L V S -> (B S) L V")
-    
-            # The main decoding loop.
-            for step in range(0, self.max_length):
-                # Terminate beams exceeding the precursor m/z tolerance and track
-                # all finished beams (either terminated or stop token predicted).
-                (
-                    finished_beams,
-                    beam_fits_precursor,
-                    discarded_beams,
-                ) = self._finish_beams(tokens, precursors, step)
-                # Cache peptide predictions from the finished beams (but not the
-                # discarded beams).
-                self._cache_finished_beams(
-                    tokens,
-                    scores,
-                    step,
-                    finished_beams & ~discarded_beams,
-                    beam_fits_precursor,
-                    pred_cache,
-                )
-    
-                # Stop decoding when all current beams have been finished.
-                # Continue with beams that have not been finished and not discarded.
-                finished_beams |= discarded_beams
-                if finished_beams.all():
-                    break
-                # Update the scores.
-                current_tmt = tmt[~finished_beams] if tmt is not None else None
-                pred = self.decoder(
-                    tokens[~finished_beams, : step + 1],
-                    precursors[~finished_beams, :],
-                    memories[~finished_beams, :, :],
-                    mem_masks[~finished_beams, :],
-                    tmt=current_tmt,
-                )
-                pred[:, :, discarded] = -10 #torch.min(pred).item()
-                
-                pred = self.softmax(pred)
-                
-                scores = scores.type_as(pred)
-                scores[~finished_beams, : step + 2, :] =  pred
-                # Find the top-k beams with the highest scores and continue decoding
-                # those.
-                tokens, scores = self._get_topk_beams(
-                    tokens, scores, finished_beams, batch, step + 1
-                )
-    
-            # Return the peptide with the highest confidence score, within the
-            # precursor m/z tolerance if possible.
-            return list(self._get_top_peptide(pred_cache))
+            scores = scores.type_as(pred)
+            scores[~finished_beams, : step + 2, :] =  pred
+            # Find the top-k beams with the highest scores and continue decoding
+            # those.
+            tokens, scores = self._get_topk_beams(
+                tokens, scores, finished_beams, batch, step + 1
+            )
+
+        # Return the peptide with the highest confidence score, within the
+        # precursor m/z tolerance if possible.
+        return list(self._get_top_peptide(pred_cache))
     def _finish_beams(
         self,
         tokens: torch.Tensor,
@@ -386,8 +386,8 @@ class Spec2Pep(pl.LightningModule):
         ----------
         tokens : torch.Tensor of shape (n_spectra * n_beams, max_length)
             Predicted amino acid tokens for all beams and all spectra.
-         scores : torch.Tensor of shape
-         (n_spectra *  n_beams, max_length, n_amino_acids)
+        scores : torch.Tensor of shape
+          (n_spectra * n_beams, max_length, n_amino_acids)
             Scores for the predicted amino acid tokens for all beams and all
             spectra.
         step : int
@@ -427,7 +427,7 @@ class Spec2Pep(pl.LightningModule):
         # modifications occur multiple times or in internal positions).
         if step > 1:  # Only relevant for longer predictions.
             dim0 = torch.arange(tokens.shape[0])
-            final_pos = torch.full((ends_stop_token.shape[0],), step)
+            final_pos = torch.full((ends_stop_token.shape[0],), step, device=self.decoder.device)
             final_pos[ends_stop_token] = step - 1
             # Multiple N-terminal modifications.
             multiple_mods = torch.isin(
@@ -435,9 +435,9 @@ class Spec2Pep(pl.LightningModule):
             ) & torch.isin(tokens[dim0, final_pos - 1], n_term)
             # N-terminal modifications occur at an internal position.
             # Broadcasting trick to create a two-dimensional mask.
-            mask = (final_pos - 1)[:, None] >= torch.arange(tokens.shape[1])
+            mask = (final_pos - 1)[:, None] >= torch.arange(tokens.shape[1], device=self.decoder.device)
             internal_mods = torch.isin(
-                torch.where(mask.to(self.decoder.device), tokens, 0), n_term
+                torch.where(mask.to(self.decoder.device), tokens, torch.tensor(0, device=self.decoder.device)), n_term
             ).any(dim=1)
             discarded_beams[multiple_mods | internal_mods] = True
 
@@ -474,7 +474,7 @@ class Spec2Pep(pl.LightningModule):
                     calc_peptide = pred_tokens
                 else:
                     calc_peptide = pred_tokens.detach().clone() #.copy()
-                    calc_peptide = torch.cat((calc_peptide, torch.tensor([aa]).type_as(calc_peptide)))
+                    calc_peptide = torch.cat((calc_peptide, torch.tensor([aa], device=calc_peptide.device).type_as(calc_peptide)))
                 try:
                     calc_mz = self.tokenizer.calc_mass(
                         seq=calc_peptide, charge=precursor_charge
@@ -540,8 +540,8 @@ class Spec2Pep(pl.LightningModule):
         ----------
         tokens : torch.Tensor of shape (n_spectra * n_beams, max_length)
             Predicted amino acid tokens for all beams and all spectra.
-         scores : torch.Tensor of shape
-         (n_spectra *  n_beams, max_length, n_amino_acids)
+        scores : torch.Tensor of shape
+          (n_spectra * n_beams, max_length, n_amino_acids)
             Scores for the predicted amino acid tokens for all beams and all
             spectra.
         step : int
@@ -571,7 +571,7 @@ class Spec2Pep(pl.LightningModule):
             pred_peptide = pred_tokens[:-1] if has_stop_token else pred_tokens
             # Don't cache this peptide if it was already predicted previously.
             if any(
-                torch.equal(pred_cached[-1], pred_peptide)
+                torch.equal(pred_cached[-2], pred_peptide) # Check pred_tokens which is the 4th element (index 3) but now there's an extra rand element (index 1)
                 for pred_cached in pred_cache[spec_idx]
             ):
                 # TODO: Add duplicate predictions with their highest score.
@@ -606,14 +606,16 @@ class Spec2Pep(pl.LightningModule):
                 
             _rand = torch.rand(1).item()            
             try:
-                heapadd(pred_cache[spec_idx], (peptide_score, 
-                                               _rand,  ## add this to avoid duplicated pep scores and aa_scores
-                                               aa_scores,                                            
-                                               torch.clone(pred_peptide),
-                                               prev_smx ),
-                       )
+                heapadd(pred_cache[spec_idx], (
+                        peptide_score, 
+                        _rand,  ## add this to avoid duplicated pep scores and aa_scores
+                        aa_scores,                          
+                        torch.clone(pred_peptide),
+                        prev_smx
+                    ),
+                )
             except:
-                None
+                pass
                 
 
     def _get_topk_beams(
@@ -634,8 +636,8 @@ class Spec2Pep(pl.LightningModule):
         ----------
         tokens : torch.Tensor of shape (n_spectra * n_beams, max_length)
             Predicted amino acid tokens for all beams and all spectra.
-         scores : torch.Tensor of shape
-         (n_spectra *  n_beams, max_length, n_amino_acids)
+        scores : torch.Tensor of shape
+          (n_spectra * n_beams, max_length, n_amino_acids)
             Scores for the predicted amino acid tokens for all beams and all
             spectra.
         finished_beams : torch.Tensor of shape (n_spectra * n_beams)
@@ -650,8 +652,8 @@ class Spec2Pep(pl.LightningModule):
         -------
         tokens : torch.Tensor of shape (n_spectra * n_beams, max_length)
             Predicted amino acid tokens for all beams and all spectra.
-         scores : torch.Tensor of shape
-         (n_spectra *  n_beams, max_length, n_amino_acids)
+        scores : torch.Tensor of shape
+          (n_spectra * n_beams, max_length, n_amino_acids)
             Scores for the predicted amino acid tokens for all beams and all
             spectra.
         """
@@ -695,13 +697,13 @@ class Spec2Pep(pl.LightningModule):
         _, top_idx = torch.topk(step_scores.nanmean(dim=1) * active_mask, beam)
         v_idx, s_idx = np.unravel_index(top_idx.cpu(), (vocab, beam))
         s_idx = einops.rearrange(s_idx, "B S -> (B S)")
-        b_idx = einops.repeat(torch.arange(batch), "B -> (B S)", S=beam)
+        b_idx = einops.repeat(torch.arange(batch, device=s_idx.device), "B -> (B S)", S=beam)
 
         # Record the top K decodings.
         tokens[:, :step, :] = einops.rearrange(
             prev_tokens[b_idx, :, 0, s_idx], "(B S) L -> B L S", S=beam
         )
-        tokens[:, step, :] = torch.tensor(v_idx)
+        tokens[:, step, :] = torch.tensor(v_idx, device=tokens.device)
         scores[:, : step + 1, :, :] = einops.rearrange(
             scores[b_idx, : step + 1, :, s_idx], "(B S) L V -> B L V S", S=beam
         )
@@ -774,7 +776,8 @@ class Spec2Pep(pl.LightningModule):
             Boolean flags indicating TMT labels.
         """
         spectra, precursors, tokens, tmt = self._process_batch(batch)
-        decoded = self.decoder(tokens, precursors, *self.encoder(spectra), tmt=tmt)
+        memory, memory_mask = self.encoder(spectra, tmt)
+        decoded = self.decoder(tokens, precursors, memory, memory_mask, tmt=tmt)
         return decoded, tokens, tmt
 
     def training_step(self, batch, *args, mode: str = "train",) -> torch.Tensor:
@@ -859,7 +862,7 @@ class Spec2Pep(pl.LightningModule):
         peptides_true = self.tokenizer.detokenize(batch['seq'])
         peptides_pred = []
         for spectrum_preds in self.forward(batch):
-            for _, _, pred, smx in spectrum_preds:
+            for _, _, pred, _ in spectrum_preds:
                 peptides_pred.append(pred)
         
         batch_size = len(peptides_true)
@@ -885,7 +888,7 @@ class Spec2Pep(pl.LightningModule):
         )
         return loss
 
-    def predict_step( self, batch, *args
+    def predict_step(self, batch, *args
                     ) -> List[Tuple[np.ndarray, float, float, str, float, np.ndarray]]:
         """
         A single prediction step.
@@ -903,16 +906,16 @@ class Spec2Pep(pl.LightningModule):
             ids, precursor information, peptide sequences as well as peptide
             and amino acid-level confidence scores.
         """
-        
+
         _, precursors, true_seqs, _ = self._process_batch(batch)
         scans, titles, file_names = batch["scans"], batch["title"], batch["peak_file"]
-        
-        true_seqs = (self.tokenizer.detokenize(true_seqs, join=True, trim_stop_token=True) 
-                             if true_seqs is not None else ['']*len(scans)  )
+
+        true_seqs = (self.tokenizer.detokenize(true_seqs, join=True, trim_stop_token=True)
+                     if true_seqs is not None else [''] * len(scans))
 
         prec_charges = precursors[:, 1].cpu().detach().numpy()
         prec_mzs = precursors[:, 2].cpu().detach().numpy()
-            
+
         predictions = []
         all_smx = []
         for (
@@ -923,8 +926,6 @@ class Spec2Pep(pl.LightningModule):
             file_name,
             true_seq,
             spectrum_preds,
-            
-            
         ) in zip(
             prec_charges,
             prec_mzs,
@@ -933,7 +934,6 @@ class Spec2Pep(pl.LightningModule):
             file_names,
             true_seqs,
             self.forward(batch),
-            
         ):
             for peptide_score, aa_scores, peptide, smx in spectrum_preds:
                 predictions.append(
@@ -946,27 +946,28 @@ class Spec2Pep(pl.LightningModule):
                         aa_scores,
                         file_name,
                         true_seq,
-                        title, 
+                        title,
                         smx
                     )
                 )
                 all_smx.append(smx)
-        max_pep_len = max(tensor.size(1) for tensor in all_smx)
-        smx_padded = torch.vstack([torch.nn.functional.pad(tensor, 
-                                       pad=(0, 0,  0, max_pep_len - tensor.size(1), 0, 0),
-                                       value=-1
-                                      ) for tensor in all_smx]
-                         )
 
-        return predictions#, smx_padded
-    
+        max_pep_len = max(tensor.size(1) for tensor in all_smx)
+        smx_padded = torch.vstack([torch.nn.functional.pad(tensor,
+                                                           pad=(0, 0, 0, max_pep_len - tensor.size(1), 0, 0),
+                                                           value=-1
+                                                           ) for tensor in all_smx]
+                                )
+
+        return predictions  # , smx_padded
+
     def on_train_start(self):
         # Optimizer settings.
         self.log("hp/optimizer_warmup_iters", self.warmup_iters)
         self.log("hp/optimizer_max_iters", self.max_iters)
         self.log("hp/optimizer_start_lr", self.lr)
         self.log("hp/optimizer_weight_decay", self.weight_decay)
-    
+
     def on_train_epoch_end(self) -> None:
         """
         Log the training loss at the end of each epoch.
@@ -1015,7 +1016,7 @@ class Spec2Pep(pl.LightningModule):
         """
         if self.out_writer is None:
             return
-        
+
         # Triply nested lists: results -> batch -> step -> spectrum.
         for (
             scan,
@@ -1045,10 +1046,9 @@ class Spec2Pep(pl.LightningModule):
                     ",".join(list(map("{:.5f}".format, aa_scores))),
                     file_name,
                     true_seq,
-                    title, 
+                    title,
                 ),
             )
-                   
 
     def _log_history(self) -> None:
         """
@@ -1065,7 +1065,8 @@ class Spec2Pep(pl.LightningModule):
             header = "Step\tTrain loss\tValid loss\tTrain TMT\tTrain non-TMT\tValid TMT\tValid non-TMT"
             if self.calculate_precision:
                 header += "\tPeptide precision\tAA precision"
-            logger.info(header)
+            # Assuming logger is defined
+            # logger.info(header) 
 
         if metrics["step"] % self.n_log == 0:
             msg = "%i\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f"
@@ -1086,8 +1087,9 @@ class Spec2Pep(pl.LightningModule):
                     metrics.get("valid_aa_precision", np.nan),
                 ]
 
-            logger.info(msg, *vals)
-            
+            # Assuming logger is defined
+            # logger.info(msg, *vals)
+
     def configure_optimizers(
         self,
     ) -> Tuple[torch.optim.Optimizer, Dict[str, Any]]:
@@ -1109,6 +1111,7 @@ class Spec2Pep(pl.LightningModule):
         )
         return [optimizer], {"scheduler": lr_scheduler, "interval": "step"}
 
+# --- Separate Class/Functions ---
 
 class CosineWarmupScheduler(torch.optim.lr_scheduler._LRScheduler):
     """
@@ -1125,7 +1128,10 @@ class CosineWarmupScheduler(torch.optim.lr_scheduler._LRScheduler):
     """
 
     def __init__(
-        self, optimizer: torch.optim.Optimizer, warmup: int, max_iters: int
+        self,
+        optimizer: torch.optim.Optimizer,
+        warmup: int,
+        max_iters: int,
     ):
         self.warmup, self.max_iters = warmup, max_iters
         super().__init__(optimizer)
@@ -1142,7 +1148,10 @@ class CosineWarmupScheduler(torch.optim.lr_scheduler._LRScheduler):
 
 
 def _calc_mass_error(
-    calc_mz: float, obs_mz: float, charge: int, isotope: int = 0
+    calc_mz: float,
+    obs_mz: float,
+    charge: int,
+    isotope: int = 0,
 ) -> float:
     """
     Calculate the mass error in ppm between the theoretical m/z and the observed
@@ -1164,11 +1173,12 @@ def _calc_mass_error(
     float
         The mass error in ppm.
     """
-    return (calc_mz - (obs_mz - isotope * 1.00335 / charge)) / obs_mz * 10**6
+    return (calc_mz - (obs_mz - isotope * 1.00335 / charge)) / obs_mz * 10 ** 6
 
 
 def _aa_pep_score(
-    aa_scores: np.ndarray, fits_precursor_mz: bool
+    aa_scores: np.ndarray,
+    fits_precursor_mz: bool
 ) -> Tuple[np.ndarray, float]:
     """
     Calculate amino acid and peptide-level confidence score from the raw amino
@@ -1196,4 +1206,3 @@ def _aa_pep_score(
     if not fits_precursor_mz:
         peptide_score -= 1
     return aa_scores, peptide_score
-
