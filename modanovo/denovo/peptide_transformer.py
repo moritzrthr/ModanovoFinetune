@@ -47,7 +47,8 @@ class DanielasPeptideDecoder(torch.nn.Module):
         dropout: float = 0,
         pos_encoder: PositionalEncoder | bool = True,
         max_charge: int = 5,
-        n_expanded_tokens=None
+        n_expanded_tokens=None,
+        tmt_decoder_conditioning: bool = False,
     ) -> None:
         """Initialize a PeptideDecoder."""
         super().__init__()
@@ -171,7 +172,8 @@ class DanielasPeptideDecoder(torch.nn.Module):
         prec_emb = masses + charges[:, None, :]
 
         # --- TMT Conditioning (Add-on auf den Precursor) ---
-        if tmt is not None:
+        
+        if self.tmt_decoder_conditioning and tmt is not None:
             # erwartet: tmt shape (B,), Werte {0,1}
             if tmt.dtype != torch.long:
                 tmt = tmt.to(torch.long)
