@@ -108,6 +108,7 @@ class Spec2Pep(pl.LightningModule):
         lr: float = 0.05,
         weight_decay: float= 1e-05,
         tmt_encoder_conditioning: bool = False,
+        tmt_decoder_conditioning: bool = False,
         **kwargs: Dict,
     ):
         super().__init__()
@@ -141,7 +142,8 @@ class Spec2Pep(pl.LightningModule):
             n_layers=n_layers,
             dropout=dropout,
             max_charge=max_charge,
-            n_expanded_tokens=n_expanded_tokens
+            n_expanded_tokens=n_expanded_tokens,
+            tmt_decoder_conditioning=tmt_decoder_conditioning
         )        
         self.softmax = torch.nn.Softmax(2)
         self.celoss = torch.nn.CrossEntropyLoss(

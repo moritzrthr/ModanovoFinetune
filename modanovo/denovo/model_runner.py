@@ -315,6 +315,8 @@ class ModelRunner:
             out_writer=self.writer,
             calculate_precision=self.config.calculate_precision,
             tokenizer=tokenizer,
+            tmt_encoder_conditioning=self.config.tmt_encoder_conditioning,
+            tmt_decoder_conditioning=self.config.tmt_decoder_conditioning,
             train_from_default_residues=self.config.train_from_default_residues if train else False
         )
 

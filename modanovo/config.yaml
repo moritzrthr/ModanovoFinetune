@@ -39,6 +39,9 @@ save_correct_seq: False
 # The following parameters should only be modified if you are training a new
 # model from scratch.
 ###
+
+# Add TMT conditioning to decoder and encoder
+tmt_decoder_conditioning: False
 tmt_encoder_conditioning: False
 # Random seed to ensure reproducible results
 random_seed: 454

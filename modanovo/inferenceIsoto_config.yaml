@@ -35,7 +35,8 @@ lance_dir_name: "lance"
 # This only works when sequences are in proforma syntax
 save_correct_seq: False
                                                                                                       
-tmt_encoder_conditioning: True  
+tmt_encoder_conditioning: False
+tmt_decoder_conditioning: True
 ###
 # The following parameters should only be modified if you are training a new
 # model from scratch.

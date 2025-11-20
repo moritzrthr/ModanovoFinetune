@@ -85,7 +85,8 @@ class Config:
         shuffle=bool,
         buffer_size=int,
         discarded_residue_predictions=list,
-        tmt_encoder_conditioning=bool
+        tmt_encoder_conditioning=bool,
+        tmt_decoder_conditioning=bool
     )
 
     def __init__(self, config_file: Optional[str] = None):
