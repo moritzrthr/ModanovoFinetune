@@ -62,7 +62,9 @@ class DanielasPeptideDecoder(torch.nn.Module):
 
         self.charge_encoder = torch.nn.Embedding(max_charge, d_model)
         self.tmtTrueFalse_encoder = torch.nn.Embedding(2, d_model)
-        
+        self.tmt_decoder_conditioning = tmt_decoder_conditioning
+
+
         # Additional model components
         self.mass_encoder = FloatEncoder(d_model)
         
