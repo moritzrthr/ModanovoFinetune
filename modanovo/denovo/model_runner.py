@@ -342,14 +342,24 @@ class ModelRunner:
             
         # This only doesn't work if the weights are from an older version
         try:
-            print('WEIGHTS ONLY')
-            self.model = Spec2Pep.load_from_checkpoint(
-                self.model_filename,
-                strict=False,
-                 #weights_only=True,   
-               # map_location=torch.empty(1).device ,
-                **model_params,
-            )
+            # Load checkpoint state dict directly
+            checkpoint = torch.load(self.model_filename, map_location='cpu', weights_only=False)
+            state_dict = checkpoint['state_dict']
+
+            # Adjust key names if necessary (e.g., from older versions)
+            # Assuming 'latent_spectrum' was directly under 'encoder' in older versions
+            old_key = 'encoder.latent_spectrum'
+            new_key = 'encoder.latent_base'
+            if old_key in state_dict:
+                state_dict[new_key] = state_dict.pop(old_key)
+                logger.info(f"Renamed '{old_key}' to '{new_key}' in checkpoint state_dict.")
+
+            # Instantiate the model with current parameters
+            self.model = Spec2Pep(**model_params)
+
+            # Load the modified state_dict into the model
+            self.model.load_state_dict(state_dict, strict=False)
+        
         except RuntimeError:
             raise RuntimeError(
                 "Weights file incompatible with the current version."
