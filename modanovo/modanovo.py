@@ -77,6 +77,13 @@ class _SharedParams(click.RichCommand):
                 type=click.Path(exists=True, dir_okay=False),
             ),
             click.Option(
+                ("-l", "--lance_dir_name"),
+                help="""
+                The directory for Lance datasets.
+                """,
+                type=click.Path(dir_okay=True),
+            ),
+            click.Option(
                 ("-v", "--verbosity"),
                 help="""
                 Set the verbosity of console logging messages. Log files are
@@ -123,6 +130,7 @@ def sequence(
     output: Optional[str],
     verbosity: str,
     tmt_csv: Optional[str],
+    lance_dir_name: Optional[str],
 ) -> None:
     """De novo sequence peptides from tandem mass spectra.
 
@@ -131,7 +139,7 @@ def sequence(
     a CSV with file paths and TMT information.
     """
     output = setup_logging(output, verbosity)
-    config, model = setup_model(model, config, output, False)
+    config, model = setup_model(model, config, output, False, lance_dir_name)
 
     tmt_map = {}
     if tmt_csv:
@@ -191,6 +199,7 @@ def evaluate(
     config: Optional[str],
     output: Optional[str],
     verbosity: str,
+    lance_dir_name: Optional[str],
 ) -> None:
     """Evaluate de novo peptide sequencing performance.
 
@@ -198,7 +207,7 @@ def evaluate(
     such as those provided by MassIVE-KB.
     """
     output = setup_logging(output, verbosity)
-    config, model = setup_model(model, config, output, False)
+    config, model = setup_model(model, config, output, False, lance_dir_name)
     with ModelRunner(config, model) as runner:
         logger.info("Sequencing and evaluating peptides from:")
         for peak_file in annotated_peak_path:
@@ -241,10 +250,11 @@ def train(
     output: Optional[str],
     verbosity: str,
     tmt_csv: Optional[str],
+    lance_dir_name: Optional[str],
 ) -> None:
     """Train a model on your own data.\n\n    TRAIN_PEAK_PATH must be one or more annoated MGF files, such as those\n    provided by MassIVE-KB, from which to train a new Casnovo model.\n    """
     output = setup_logging(output, verbosity)
-    config, model = setup_model(model, config, output, True)
+    config, model = setup_model(model, config, output, True, lance_dir_name)
 
     tmt_map = {}
     if tmt_csv:
@@ -417,6 +427,7 @@ def setup_model(
     config: Optional[str],
     output: Optional[Path],
     is_train: bool,
+    lance_dir_name: Optional[str] = None,
 ) -> Config:
     """Setup for most commands.
 
@@ -431,6 +442,8 @@ def setup_model(
     is_train : bool
         Are we training? If not, we need to retrieve weights when the model is
         None.
+    lance_dir_name : Optional[str]
+        The directory for Lance datasets, provided via command line.
 
     Return
     ------
@@ -441,6 +454,8 @@ def setup_model(
     config = Config(config)
     seed_everything(seed=config["random_seed"], workers=True)
 
+    if lance_dir_name is not None:
+        config["lance_dir_name"] = lance_dir_name
 
     # Log the active configuration.
     logger.info("version %s", str(__version__))

@@ -128,6 +128,10 @@ class Config:
         """Retrieve a parameter"""
         return self._params[param]
 
+    def __setitem__(self, param: str, value: any):
+        """Set a parameter"""
+        self._params[param] = value
+
     def validate_param(self, param: str, param_type: Callable):
         """Verify a parameter is the correct type.
 
