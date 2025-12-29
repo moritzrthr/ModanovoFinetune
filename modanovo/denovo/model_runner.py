@@ -13,7 +13,6 @@ from typing import Iterable, List, Optional, Union
 import lightning.pytorch as pl
 import numpy as np
 import torch
-import tqdm
 from datetime import datetime
 
 from lightning.pytorch.strategies import DDPStrategy
@@ -174,12 +173,7 @@ class ModelRunner:
         
         self.trainer.validate(self.model, self.test_loader.test_dataloader())
 
-    def predict(
-        self,
-        peak_path: Iterable[str],
-        output: str,
-        save_encoder_output: Optional[str] = None,
-    ) -> None:
+    def predict(self, peak_path: Iterable[str], output: str) -> None:
         """Predict peptide sequences with a trained model.
 
         Parameters
@@ -188,62 +182,27 @@ class ModelRunner:
             The path with the MS data files for predicting peptide sequences.
         output : str
             Where should the output be saved?
-        save_encoder_output : Optional[str]
-            If specified, save the encoder embeddings to this file path and
-            skip decoding.
+
+        Returns
+        -------
+        self
         """
-        self.initialize_tokenizer()
-        self.initialize_trainer(train=False)
-        self.initialize_model(train=False)
-        self.initialize_data_module(
-            peak_path=peak_path,
-            train=False,
-            annotated=self.config.save_correct_seq,
-        )
-
-        if save_encoder_output:
-            logger.info(
-                "Saving spectrum encoder output to %s", save_encoder_output
-            )
-            dataloader = self.test_loader.test_dataloader()
-            
-            embeddings = []
-            identifiers = []
-            
-            for batch in tqdm.tqdm(dataloader, desc="Encoding spectra"):
-                spectra, _, _ = self.model._process_batch(batch)
-                spectra = spectra.to(self.model.device)
-                
-                memory, _ = self.model.encoder(spectra)
-                memory = memory.cpu().detach().numpy()
-
-                for i in range(len(batch["scans"])):
-                    embeddings.append(memory[i])
-                    identifiers.append(
-                        {
-                            "scan": batch["scans"][i],
-                            "title": batch["title"][i],
-                            "peak_file": batch["peak_file"][i],
-                        }
-                    )
-            
-            np.savez_compressed(
-                save_encoder_output,
-                embeddings=np.array(embeddings, dtype=object),
-                identifiers=np.array(identifiers),
-            )
-            logger.info("Finished saving encoder output.")
-            return
-
-        # Default prediction workflow:
         self.writer = ms_io.MztabWriter(Path(output).with_suffix(".mztab"))
         self.writer.set_metadata(
             self.config,
             model=str(self.model_filename),
             config_filename=self.config.file,
         )
+
+        self.initialize_tokenizer()
+        self.initialize_trainer(train=False)
+        self.initialize_model(train=False)
         self.model.out_writer = self.writer
+
         self.writer.set_ms_run(peak_path)
+        self.initialize_data_module(peak_path=peak_path, train=False, 
+                                    annotated=self.config.save_correct_seq)
+        
         self.trainer.predict(self.model, self.test_loader.test_dataloader())
 
     def initialize_tokenizer(self) -> None:

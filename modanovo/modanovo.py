@@ -106,21 +106,12 @@ def main() -> None:
     nargs=-1,
     type=click.Path(exists=True, dir_okay=False),
 )
-@click.option(
-    "--save_encoder_output",
-    help="""
-    Save the spectrum encoder embeddings to a file.
-    The decoder will not be run.
-    """,
-    type=click.Path(dir_okay=False),
-)
 def sequence(
     peak_path: Tuple[str],
     model: Optional[str],
     config: Optional[str],
     output: Optional[str],
     verbosity: str,
-    save_encoder_output: Optional[str],
 ) -> None:
     """De novo sequence peptides from tandem mass spectra.
 
@@ -134,7 +125,7 @@ def sequence(
         for peak_file in peak_path:
             logger.info("  %s", peak_file)
 
-        runner.predict(peak_path, output, save_encoder_output)
+        runner.predict(peak_path, output)
 
     logger.info("DONE!")
 
