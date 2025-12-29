@@ -123,6 +123,15 @@ def main() -> None:
     type=click.Path(exists=True, dir_okay=False),
     default=None,
 )
+@click.option(
+    "--save_encoder_output",
+    help="""Save the encoder's output embeddings to the specified file path for linear probing.
+    If this option is provided, the decoder part of the model will not be run.
+    The embeddings will be saved as a PyTorch tensor.
+    """,
+    type=click.Path(dir_okay=False),
+    default=None,
+)
 def sequence(
     peak_path: Tuple[str],
     model: Optional[str],
@@ -131,6 +140,7 @@ def sequence(
     verbosity: str,
     tmt_csv: Optional[str],
     lance_dir_name: Optional[str],
+    save_encoder_output: Optional[str],
 ) -> None:
     """De novo sequence peptides from tandem mass spectra.
 
@@ -177,6 +187,12 @@ def sequence(
         sys.exit(1)
 
     with ModelRunner(config, model) as runner:
+        if save_encoder_output:
+            logger.info("Extracting encoder embeddings to %s", save_encoder_output)
+            runner.extract_embeddings(peak_path, save_encoder_output, tmt_map=tmt_map)
+            logger.info("DONE!")
+            return
+            
         logger.info("Sequencing peptides from:")
         for peak_file in peak_path:
             logger.info("  %s", peak_file)

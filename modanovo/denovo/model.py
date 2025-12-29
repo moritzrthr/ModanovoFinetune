@@ -173,6 +173,7 @@ class Spec2Pep(pl.LightningModule):
         
         self.out_writer = out_writer
         self._history = []
+        self.extract_embeddings_mode = False
 
     @property
     def history(self):
@@ -908,6 +909,10 @@ class Spec2Pep(pl.LightningModule):
             ids, precursor information, peptide sequences as well as peptide
             and amino acid-level confidence scores.
         """
+        if self.extract_embeddings_mode:
+            spectra, _, _, tmt = self._process_batch(batch)
+            memory, _ = self.encoder(spectra, tmt)
+            return memory
 
         _, precursors, true_seqs, _ = self._process_batch(batch)
         scans, titles, file_names = batch["scans"], batch["title"], batch["peak_file"]

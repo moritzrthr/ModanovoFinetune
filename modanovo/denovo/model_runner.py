@@ -210,6 +210,40 @@ class ModelRunner:
 
         self.trainer.predict(self.model, self.test_loader.test_dataloader())
 
+    def extract_embeddings(self, peak_path: Iterable[str], output: str, tmt_map: Optional[dict] = None) -> None:
+        """Extract encoder embeddings.
+
+        Parameters
+        ----------
+        peak_path : iterable of str
+            The path with the MS data files for predicting peptide sequences.
+        output : str
+            Where should the output be saved?
+        tmt_map : dict, optional
+            A dictionary mapping file paths to a boolean indicating if it is a TMT experiment.
+
+        Returns
+        -------
+        self
+        """
+        self.initialize_tokenizer()
+        self.initialize_trainer(train=False)
+        self.initialize_model(train=False)
+        self.model.extract_embeddings_mode = True
+
+        self.initialize_data_module(peak_path=peak_path, train=False,
+                                    annotated=self.config.save_correct_seq, tmt_map=tmt_map)
+
+        
+        embeddings = self.trainer.predict(self.model, self.test_loader.test_dataloader(),return_predictions=True)
+        
+        # embeddings is a list of tensors, one for each batch
+        all_embeddings = torch.cat(embeddings, dim=0)
+
+        logger.info("Saving embeddings to %s", output)
+        torch.save(all_embeddings, output)
+
+
     def initialize_tokenizer(self) -> None:
         
         self.tokenizer = DanielasPeptideTokenizer(
