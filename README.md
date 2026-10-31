@@ -2,6 +2,25 @@
 
 **Modanovo** is a de novo peptide sequencing tool for **post-translationally modified (PTM) peptides**, built on top of [Casanovo (v4.0.0)](https://github.com/Noble-Lab/casanovo/tree/v4.0.0).
 
+
+## This fork: TMT fine-tuning (Moritz Rothhaar, bachelor thesis, TUM I29)
+
+This fork adds TMT fine-tuning and inference on TMT cohorts. **`main` is not the code that produced the results.** Use the tags:
+
+| Tag | Commit | Use |
+|---|---|---|
+| `finetune-training` | `19dc523` | code state of the TMT fine-tune (batch4 run4.2, *likely*) |
+| `cohort-inference` | `fe30d1f` | code state of the glioma cohort inference (*likely*) |
+
+| Branch | What it is |
+|---|---|
+| `TMTfineTuneApproach1` | TMT fine-tuning, inference takes a `file_path,tmt` CSV |
+| `ptmHead` | experimental PTM-prediction head (not used for the final model) |
+| `encoderConditioning` | newest code: TMT encoder/decoder conditioning, Lance dir via config |
+| `main` | embedding test, reverted; otherwise close to upstream |
+
+Upstream: [gagneurlab/Modanovo](https://github.com/gagneurlab/Modanovo) (Daniela Klaproth-Andrade). Base model: [gagneurlab/Modanovo-model](https://huggingface.co/gagneurlab/Modanovo-model).
+
 ---
 
 ## Installation
